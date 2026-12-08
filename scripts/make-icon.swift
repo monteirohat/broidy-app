@@ -1,11 +1,10 @@
-// Draws the app icon: a needle with a length of thread through its eye,
-// the thread sewn in satin (as the editor's Stitches button has it, drawn
-// in lines).
+// Draws the app icon: a capybara, side on, sewn in a fill stitch on blue.
 //
 //   swift scripts/make-icon.swift [folder]
 //
 // Writes the light and the dark icon into the asset catalog, or into
-// `folder` to look at first.
+// `folder` to look at first. The app draws the same capybara, small, as
+// its mark (`Capybara` in Broidy/Home/HomeView.swift).
 
 import CoreGraphics
 import Foundation
@@ -23,46 +22,47 @@ func color(_ hex: UInt32) -> CGColor {
     )
 }
 
-/// The needle, from its point (bottom left) to its head (top right), and
-/// how thick it is; its eye, a slot a little below its head.
-let point = CGPoint(x: 206, y: 754)
-let head = CGPoint(x: 704, y: 256)
-let needleWidth: CGFloat = 76
-let (eyeLength, eyeWidth, eyeFromHead): (CGFloat, CGFloat, CGFloat) = (150, 34, 112)
-let length = hypot(head.x - point.x, head.y - point.y)
-/// Along the needle, toward its head; and square to it, down to the right.
-let along = CGPoint(x: (head.x - point.x) / length, y: (head.y - point.y) / length)
-let aside = CGPoint(x: -along.y, y: along.x)
-func onNeedle(_ distance: CGFloat, _ off: CGFloat) -> CGPoint {
-    CGPoint(x: point.x + along.x * distance + aside.x * off, y: point.y + along.y * distance + aside.y * off)
+func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x, y: y) }
+
+/// The capybara, facing right: a long barrel of a body, a big boxy head
+/// held forward, short legs, no tail; and its ear, eye and nostril.
+func capybara() -> CGPath {
+    let b = CGMutablePath()
+    b.move(to: p(176, 540))
+    // The rump, up to the back, which runs nearly level to the shoulders.
+    b.addCurve(to: p(380, 352), control1: p(172, 430), control2: p(260, 356))
+    b.addCurve(to: p(612, 368), control1: p(480, 348), control2: p(572, 366))
+    // The head: flat on top, sloping a little to a tall, blunt muzzle.
+    b.addCurve(to: p(806, 366), control1: p(652, 370), control2: p(740, 350))
+    b.addCurve(to: p(872, 430), control1: p(846, 374), control2: p(870, 396))
+    b.addCurve(to: p(842, 530), control1: p(876, 476), control2: p(870, 516))
+    b.addCurve(to: p(740, 548), control1: p(816, 546), control2: p(776, 550))
+    // The throat and chest, and the front leg.
+    b.addCurve(to: p(664, 600), control1: p(704, 548), control2: p(672, 566))
+    b.addCurve(to: p(672, 724), control1: p(658, 640), control2: p(672, 690))
+    b.addCurve(to: p(604, 730), control1: p(674, 744), control2: p(606, 746))
+    b.addLine(to: p(602, 668))
+    // The belly, the hind leg, and the haunch back up to the rump.
+    b.addCurve(to: p(414, 672), control1: p(540, 688), control2: p(470, 690))
+    b.addLine(to: p(410, 724))
+    b.addCurve(to: p(330, 730), control1: p(410, 746), control2: p(332, 746))
+    b.addCurve(to: p(176, 540), control1: p(282, 728), control2: p(184, 660))
+    b.closeSubpath()
+    b.addEllipse(in: ear)
+    return b
 }
+let ear = CGRect(x: 626, y: 334, width: 44, height: 40)
+let eye = CGRect(x: 738, y: 400, width: 20, height: 15)
+let nostril = CGRect(x: 846, y: 418, width: 13, height: 9)
 
-/// The thread: from behind the needle, through its eye, and away in a
-/// curl (as on the Stitches button). How thick it is, how far apart its
-/// stitches lie along it, and how thick each is drawn.
-let threadWidth: CGFloat = 40
-let (spacing, stitch): (CGFloat, CGFloat) = (14, 4.5)
-let (tail, out) = (onNeedle(length - eyeFromHead, -86), onNeedle(length - eyeFromHead, 70))
-let curves: [[CGPoint]] = [
-    [tail, onNeedle(length - eyeFromHead, -30), onNeedle(length - eyeFromHead, 30), out],
-    [out, CGPoint(x: out.x + aside.x * 70, y: out.y + aside.y * 70), CGPoint(x: 820, y: 460), CGPoint(x: 780, y: 545)],
-    [CGPoint(x: 780, y: 545), CGPoint(x: 750, y: 612), CGPoint(x: 640, y: 622), CGPoint(x: 570, y: 672)],
-    [CGPoint(x: 570, y: 672), CGPoint(x: 510, y: 714), CGPoint(x: 480, y: 752), CGPoint(x: 480, y: 794)],
-]
+/// The fill stitch: rows of stitches, each row's set a third of a stitch
+/// along from the last, the rows leaning up a little to the right; how
+/// long a stitch is, the gap to the next, how far apart the rows lie, and
+/// how thick a stitch is drawn.
+let (stitch, gap, row, thickness): (CGFloat, CGFloat, CGFloat, CGFloat) = (30, 12, 11.5, 9)
+let lean: CGFloat = -0.30
 
-func bezier(_ c: [CGPoint], _ t: CGFloat) -> CGPoint {
-    let u = 1 - t
-    let (a, b, d, e) = (u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t)
-    return CGPoint(
-        x: a * c[0].x + b * c[1].x + d * c[2].x + e * c[3].x,
-        y: a * c[0].y + b * c[1].y + d * c[2].y + e * c[3].y
-    )
-}
-
-/// The thread as close-set points along it.
-let threadPoints: [CGPoint] = curves.flatMap { c in (0..<400).map { bezier(c, CGFloat($0) / 400) } } + [curves.last![3]]
-
-func icon(cloth: CGColor, needle: CGColor, thread: CGColor, shine: CGColor, to file: String) {
+func icon(cloth: CGColor, thread: CGColor, shade: CGColor, eyes: CGColor, to file: String) {
     let space = CGColorSpace(name: CGColorSpace.sRGB)!
     let context = CGContext(
         data: nil, width: Int(side), height: Int(side), bitsPerComponent: 8, bytesPerRow: 0,
@@ -75,76 +75,40 @@ func icon(cloth: CGColor, needle: CGColor, thread: CGColor, shine: CGColor, to f
     context.setFillColor(cloth)
     context.fill(CGRect(x: 0, y: 0, width: side, height: side))
 
-    /// The thread on one side of the needle: behind it, or in front.
-    func sew(behind: Bool) {
-        context.saveGState()
-        let half = CGMutablePath()
-        let far = side * 2
-        let away: CGFloat = behind ? -far : far
-        half.addLines(between: [onNeedle(-far, 0), onNeedle(far, 0), onNeedle(far, away), onNeedle(-far, away)])
-        half.closeSubpath()
-        context.addPath(half)
-        context.clip()
+    // The capybara, a little up and left to sit in the middle.
+    context.translateBy(x: -12, y: -34)
+    let shape = capybara()
 
-        let line = CGMutablePath()
-        line.addLines(between: threadPoints)
-        let strand = line.copy(strokingWithWidth: threadWidth, lineCap: .round, lineJoin: .round, miterLimit: 10)
-        context.addPath(strand)
-        context.setFillColor(thread)
-        context.fillPath()
-
-        // Its stitches across it, leaning a little, as a satin's.
-        context.addPath(strand)
-        context.clip()
-        context.setStrokeColor(shine)
-        context.setLineWidth(stitch)
-        context.setLineCap(.butt)
-        var gone: CGFloat = spacing / 2
-        for (from, to) in zip(threadPoints, threadPoints.dropFirst()) {
-            let step = hypot(to.x - from.x, to.y - from.y)
-            guard step > 0 else { continue }
-            gone += step
-            guard gone >= spacing else { continue }
-            gone -= spacing
-            let way = CGPoint(x: (to.x - from.x) / step, y: (to.y - from.y) / step)
-            let lean = CGPoint(x: -way.y + way.x * 0.4, y: way.x + way.y * 0.4)
-            context.move(to: CGPoint(x: to.x - lean.x * threadWidth, y: to.y - lean.y * threadWidth))
-            context.addLine(to: CGPoint(x: to.x + lean.x * threadWidth, y: to.y + lean.y * threadWidth))
-        }
-        context.strokePath()
-        context.restoreGState()
-    }
-
-    // The thread behind the needle, seen through its eye.
-    sew(behind: true)
-
-    // The needle: sharp at its point, as thick as it is by a quarter of
-    // the way up, round at its head, and its eye a hole through it.
-    context.saveGState()
-    let hole = CGMutablePath()
-    hole.addRect(CGRect(x: 0, y: 0, width: side, height: side))
-    let eye = CGMutablePath()
-    eye.move(to: onNeedle(length - eyeFromHead - eyeLength / 2 + eyeWidth / 2, 0))
-    eye.addLine(to: onNeedle(length - eyeFromHead + eyeLength / 2 - eyeWidth / 2, 0))
-    hole.addPath(eye.copy(strokingWithWidth: eyeWidth, lineCap: .round, lineJoin: .round, miterLimit: 10))
-    context.addPath(hole)
-    context.clip(using: .evenOdd)
-    let body = CGMutablePath()
-    let w = needleWidth / 2
-    body.addLines(between: [
-        point,
-        onNeedle(length * 0.25, w), onNeedle(length, w),
-        onNeedle(length, -w), onNeedle(length * 0.25, -w),
-    ])
-    body.closeSubpath()
-    context.setFillColor(needle)
-    context.addPath(body)
+    // The cloth showing between the stitches, a shade darker than the thread.
+    context.setFillColor(shade)
+    context.addPath(shape)
     context.fillPath()
-    context.fillEllipse(in: CGRect(x: head.x - w, y: head.y - w, width: needleWidth, height: needleWidth))
+
+    // The stitches.
+    context.saveGState()
+    context.addPath(shape)
+    context.clip()
+    context.translateBy(x: side / 2, y: side / 2)
+    context.rotate(by: lean)
+    context.translateBy(x: -side / 2, y: -side / 2)
+    context.setStrokeColor(thread)
+    context.setLineWidth(thickness)
+    context.setLineCap(.round)
+    var n = 0
+    var y: CGFloat = -side / 2
+    while y < side * 1.5 {
+        context.setLineDash(phase: CGFloat(n % 3) * (stitch + gap) / 3, lengths: [stitch, gap])
+        context.move(to: p(-side / 2, y))
+        context.addLine(to: p(side * 1.5, y))
+        context.strokePath()
+        y += row
+        n += 1
+    }
     context.restoreGState()
 
-    // The thread out of the eye, in front.
-    sew(behind: false)
+    context.setFillColor(eyes)
+    context.fillEllipse(in: eye)
+    context.fillEllipse(in: nostril)
 
     let url = URL(fileURLWithPath: file)
     let png = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil)!
@@ -158,5 +122,5 @@ func icon(cloth: CGColor, needle: CGColor, thread: CGColor, shine: CGColor, to f
 let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().path
 let set = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "\(root)/Broidy/Assets.xcassets/AppIcon.appiconset"
 try FileManager.default.createDirectory(atPath: set, withIntermediateDirectories: true)
-icon(cloth: color(0xF6EEDD), needle: color(0x24467E), thread: color(0x2B6CC4), shine: color(0x5E93DB), to: "\(set)/AppIcon.png")
-icon(cloth: color(0x141B2E), needle: color(0xC9D5EA), thread: color(0x8FB4EE), shine: color(0x6C96D8), to: "\(set)/AppIcon-dark.png")
+icon(cloth: color(0x1E3A66), thread: color(0xC9945F), shade: color(0x9A6A40), eyes: color(0x1E1610), to: "\(set)/AppIcon.png")
+icon(cloth: color(0x121A26), thread: color(0xC9945F), shade: color(0x8A5E38), eyes: color(0x120D09), to: "\(set)/AppIcon-dark.png")

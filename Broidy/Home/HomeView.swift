@@ -328,8 +328,9 @@ private struct DesignCard: View {
     /// faint, while there's nothing.
     @ViewBuilder private var picture: some View {
         if design.isEmpty {
-            NeedleIcon(size: 44, weight: 1.6)
-                .foregroundStyle(.black.opacity(0.18))
+            Capybara()
+                .fill(.black.opacity(0.18))
+                .frame(width: 76, height: 46)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .accessibilityHidden(true)
         } else {
@@ -420,19 +421,72 @@ private struct ExportChoice: View {
     }
 }
 
-/// The app's mark: the needle and thread of its icon, small.
+/// The app's mark: the capybara of its icon, small, in the icon's colours
+/// (its stitches are too fine to show this small).
 struct AppMark: View {
+    private static let cloth = Color(red: 0x1E / 255, green: 0x3A / 255, blue: 0x66 / 255)
+    private static let thread = Color(red: 0xC9 / 255, green: 0x94 / 255, blue: 0x5F / 255)
+    private static let eyes = Color(red: 0x1E / 255, green: 0x16 / 255, blue: 0x10 / 255)
+
     var body: some View {
         RoundedRectangle(cornerRadius: 9, style: .continuous)
-            .fill(.tint)
+            .fill(Self.cloth)
             .overlay {
-                GeometryReader { room in
-                    NeedleIcon(size: room.size.width * 0.66, weight: 1.5)
-                        .foregroundStyle(Color(uiColor: .systemBackground))
-                        .frame(width: room.size.width, height: room.size.height)
+                ZStack {
+                    Capybara().fill(Self.thread)
+                    Capybara(features: true).fill(Self.eyes)
                 }
+                // As wide as on the icon: two thirds of it.
+                .scaleEffect(0.68)
             }
             .accessibilityHidden(true)
+    }
+}
+
+/// A capybara, side on, facing right, in the points scripts/make-icon.swift
+/// draws the app's icon with, fitted into the room it's given and kept in
+/// its proportions: its body and ear, or, with `features`, its eye and
+/// nostril, to fill darker over it.
+nonisolated struct Capybara: Shape {
+    var features = false
+
+    func path(in rect: CGRect) -> Path {
+        let whole = Self.outline
+        let bounds = whole.boundingRect
+        let scale = min(rect.width / bounds.width, rect.height / bounds.height)
+        let fit = CGAffineTransform(translationX: rect.midX, y: rect.midY)
+            .scaledBy(x: scale, y: scale)
+            .translatedBy(x: -bounds.midX, y: -bounds.midY)
+        return (features ? Self.eyeAndNostril : whole).applying(fit)
+    }
+
+    private static var outline: Path {
+        var b = Path()
+        b.move(to: CGPoint(x: 176, y: 540))
+        b.addCurve(to: CGPoint(x: 380, y: 352), control1: CGPoint(x: 172, y: 430), control2: CGPoint(x: 260, y: 356))
+        b.addCurve(to: CGPoint(x: 612, y: 368), control1: CGPoint(x: 480, y: 348), control2: CGPoint(x: 572, y: 366))
+        b.addCurve(to: CGPoint(x: 806, y: 366), control1: CGPoint(x: 652, y: 370), control2: CGPoint(x: 740, y: 350))
+        b.addCurve(to: CGPoint(x: 872, y: 430), control1: CGPoint(x: 846, y: 374), control2: CGPoint(x: 870, y: 396))
+        b.addCurve(to: CGPoint(x: 842, y: 530), control1: CGPoint(x: 876, y: 476), control2: CGPoint(x: 870, y: 516))
+        b.addCurve(to: CGPoint(x: 740, y: 548), control1: CGPoint(x: 816, y: 546), control2: CGPoint(x: 776, y: 550))
+        b.addCurve(to: CGPoint(x: 664, y: 600), control1: CGPoint(x: 704, y: 548), control2: CGPoint(x: 672, y: 566))
+        b.addCurve(to: CGPoint(x: 672, y: 724), control1: CGPoint(x: 658, y: 640), control2: CGPoint(x: 672, y: 690))
+        b.addCurve(to: CGPoint(x: 604, y: 730), control1: CGPoint(x: 674, y: 744), control2: CGPoint(x: 606, y: 746))
+        b.addLine(to: CGPoint(x: 602, y: 668))
+        b.addCurve(to: CGPoint(x: 414, y: 672), control1: CGPoint(x: 540, y: 688), control2: CGPoint(x: 470, y: 690))
+        b.addLine(to: CGPoint(x: 410, y: 724))
+        b.addCurve(to: CGPoint(x: 330, y: 730), control1: CGPoint(x: 410, y: 746), control2: CGPoint(x: 332, y: 746))
+        b.addCurve(to: CGPoint(x: 176, y: 540), control1: CGPoint(x: 282, y: 728), control2: CGPoint(x: 184, y: 660))
+        b.closeSubpath()
+        b.addEllipse(in: CGRect(x: 626, y: 334, width: 44, height: 40))
+        return b
+    }
+
+    private static var eyeAndNostril: Path {
+        var f = Path()
+        f.addEllipse(in: CGRect(x: 738, y: 400, width: 20, height: 15))
+        f.addEllipse(in: CGRect(x: 846, y: 418, width: 13, height: 9))
+        return f
     }
 }
 
