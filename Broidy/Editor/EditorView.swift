@@ -657,22 +657,16 @@ struct BarButton<Icon: View>: View {
     }
 }
 
-/// A needle with a length of thread through its eye: the kinds of stitch,
-/// and (bigger, bolder) the app's mark, as its icon has it.
+/// A needle with a length of thread through its eye: the kinds of stitch.
 struct NeedleIcon: View {
-    var size: CGFloat = 22
-    /// How much heavier its lines are than a bar button's.
-    var weight: CGFloat = 1
-
     var body: some View {
-        let scale = size / 22 * weight
         ZStack {
             Needle()
-                .stroke(style: StrokeStyle(lineWidth: 1.7 * scale, lineCap: .round, lineJoin: .round))
+                .stroke(style: StrokeStyle(lineWidth: 1.7, lineCap: .round, lineJoin: .round))
             Thread()
-                .stroke(style: StrokeStyle(lineWidth: 1.3 * scale, lineCap: .round, lineJoin: .round))
+                .stroke(style: StrokeStyle(lineWidth: 1.3, lineCap: .round, lineJoin: .round))
         }
-        .frame(width: size, height: size)
+        .frame(width: 22, height: 22)
         .accessibilityHidden(true)
     }
 
