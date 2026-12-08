@@ -1,0 +1,19 @@
+// Signing for a build on a real iPad.
+//
+// Apple needs to know whose app this is, and that differs for everyone who
+// builds it, so it isn't kept here. Make a file beside this one called
+// Local.xcconfig (git ignores it) with your own values:
+//
+//     DEVELOPMENT_TEAM = ABCDE12345
+//     BROIDY_BUNDLE_ID = com.example.yourname.broidy
+//
+// The team is the ten-character id of your Apple developer team (a free
+// personal team works). The bundle id has to be one nobody else has used.
+// The simulator needs neither.
+
+BROIDY_BUNDLE_ID = app.broidy.Broidy
+CODE_SIGN_STYLE = Automatic
+
+#include? "Local.xcconfig"
+
+PRODUCT_BUNDLE_IDENTIFIER = $(BROIDY_BUNDLE_ID)

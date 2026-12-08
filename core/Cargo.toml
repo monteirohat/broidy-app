@@ -1,0 +1,38 @@
+[package]
+name = "broidy-core"
+version = "1.0.0"
+edition = "2024"
+description = "The ZigZag embroidery engine, as Broidy (the iPad app) calls it"
+# MIT, but for the code adapted from ZigZag (src/rows.rs, `ladder` in
+# src/lib.rs), which stays Apache-2.0 as ZigZag's is.
+license = "MIT AND Apache-2.0"
+publish = false
+
+[lib]
+name = "broidy_core"
+crate-type = ["staticlib", "lib"]
+
+# Writes the Swift side of the bridge (see scripts/build-core.sh). Behind a
+# feature so the generator's own dependencies stay out of the iPad build.
+[[bin]]
+name = "uniffi-bindgen"
+path = "src/bin/uniffi-bindgen.rs"
+required-features = ["bindgen"]
+
+[features]
+bindgen = ["uniffi/cli"]
+
+[dependencies]
+uniffi = "0.33"
+# (The engine's own: a photo's picture is kept as the engine keeps one.)
+base64 = "0.23.1"
+# A design is kept as JSON (the engine has both of these already).
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# The engine. Pinned to a commit on upstream's main: its API isn't stable yet.
+zigzag = { git = "https://github.com/simpsoka/zigzag", rev = "d34c542ca8a90f4f7afa622acfc94fef731595d4" }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "debuginfo"

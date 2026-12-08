@@ -1,0 +1,21 @@
+# Rust
+core/target/
+
+# The engine as built for Xcode (scripts/build-core.sh)
+Packages/BroidyCore/BroidyCoreFFI.xcframework/
+Packages/BroidyCore/Sources/BroidyCore/broidy_core.swift
+Packages/BroidyCore/.build/
+Packages/BroidyCore/.swiftpm/
+
+# Your own signing team and bundle id (see Config/Signing.xcconfig)
+Config/Local.xcconfig
+
+# Xcode
+build/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+.DS_Store
+
+# Editor settings of your own
+.vscode/
