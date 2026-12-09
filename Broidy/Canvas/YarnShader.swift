@@ -109,12 +109,16 @@ fragment float4 yarn_fragment(Lit lit [[stage_in]]) {
     float side = (lit.at.y / thick - middle) / wide;
     float out_ = min(abs(side), 1.0);
 
-    // What of the dot is yarn: to its edge at each side and to the
-    // needle point at each end...
+    // What of the dot is yarn: to its edge at each side, and to half a
+    // dot past the needle point at each end. (The dot at the needle point
+    // is all yarn: where two stitches meet there, no cloth shows between
+    // them.)
     float cover = clamp((1.0 - abs(side)) * wide * size + 0.5, 0.0, 1.0);
-    cover *= clamp(fromEnd * lit.dots + 0.5, 0.0, 1.0);
-    // ...where it's round, going down into the cloth over a short way.
-    float tip = clamp(1.0 - fromEnd / max(min(0.7 * thick, 0.4 * run), 1e-4), 0.0, 1.0);
+    cover *= clamp(fromEnd * lit.dots + 1.0, 0.0, 1.0);
+    // ...where its sides round off, going down into the cloth over a
+    // short way. Not to a point: the middle of it goes down whole, or
+    // the rows of a fill would part at every needle point.
+    float tip = 0.8 * clamp(1.0 - fromEnd / max(min(0.7 * thick, 0.4 * run), 1e-4), 0.0, 1.0);
     cover *= mix(1.0, 1.0 - smoothstep(0.86, 1.0, out_ * out_ + tip * tip), fine);
     if (cover <= 0.003 || run < 1e-4) {
         discard_fragment();
@@ -126,10 +130,14 @@ fragment float4 yarn_fragment(Lit lit [[stage_in]]) {
     float fibre = cos(8.0 * turn + 9.0 * side);
     float plies = mix(1.0, 1.07 - 0.25 * furrow * furrow + 0.012 * fibre, fine);
 
-    // Round: lightest along its middle, and the side that faces the
-    // light lighter than the other. Never dark: it's thread, not rope.
+    // Round: lightest along its middle, a little lighter on the side of
+    // the middle that faces the light. Never dark: it's thread, not rope.
+    // (Its two edges are alike: in a fill each row's edge lies over the
+    // next, and which edge shows would change with the way the rows were
+    // sewn, a line where two parts sewn opposite ways meet.)
     float crown = 1.0 - out_ * out_;
-    float lightness = (0.75 + 0.31 * crown + 0.20 * side * lit.lean) * plies;
+    float facing = 0.20 * side * lit.lean * (1.0 - smoothstep(0.05, 0.2, abs(side)));
+    float lightness = (0.75 + 0.31 * crown + facing) * plies;
     // The light it throws back, wide and soft, along its middle.
     float sheen = crown * 0.40 * plies * plies;
     // (A dark thread has little color of its own to light up: it's
