@@ -9,6 +9,7 @@ struct AgentSheet: View {
     @Environment(\.dismiss) private var dismiss
     /// What was copied just now: said so on its button for a moment.
     @State private var copied: String?
+    @State private var confirmingNewCode = false
 
     private var command: String {
         "claude mcp add --transport http broidy \(agents.address ?? "")"
@@ -38,6 +39,8 @@ struct AgentSheet: View {
                     if let address = agents.address {
                         Section {
                             copyable(address, identifier: "mcp-address")
+                            Button("New Code") { confirmingNewCode = true }
+                                .accessibilityIdentifier("mcp-new-code")
                         } header: {
                             Text("Address")
                         } footer: {
@@ -115,6 +118,13 @@ struct AgentSheet: View {
                     }
                     .accessibilityIdentifier("mcp-tools")
                 }
+            }
+            // A question, answered yes or no.
+            .alert("Change the address's code?", isPresented: $confirmingNewCode) {
+                Button("Yes", role: .destructive) { agents.renewCode() }
+                Button("No", role: .cancel) {}
+            } message: {
+                Text("An agent that has this address stops reaching Broidy until it's given the new one.")
             }
             .navigationTitle("MCP Server")
             .navigationBarTitleDisplayMode(.inline)

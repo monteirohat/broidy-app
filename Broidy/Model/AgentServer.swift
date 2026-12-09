@@ -81,8 +81,11 @@ final class AgentServer {
 
     /// Where an agent reaches it.
     var address: String? {
-        host.map { "http://\($0):\(Self.port)/mcp/\(code)" }
+        host.map { "http://\($0):\(Self.port)\(path)" }
     }
+
+    /// The end of the address: only there is an agent answered.
+    private var path: String { "/mcp/\(code)" }
 
     init(library: Library, settings: AppSettings, defaults: UserDefaults = .standard) {
         self.library = library
@@ -111,6 +114,14 @@ final class AgentServer {
         return String((0..<16).map { _ in letters[Int.random(in: 0..<letters.count)] })
     }
 
+    /// Another code, for an address that got to someone it shouldn't
+    /// have: the one there was reaches nothing from here on.
+    func renewCode() {
+        code = Self.newCode()
+        defaults.set(code, forKey: "mcpCode")
+        listener?.move(to: path)
+    }
+
     /// The app is in front again: put away, it stopped listening.
     func resume() {
         host = Self.localAddress()
@@ -133,7 +144,7 @@ final class AgentServer {
         }
         guard let server else { return }
         do {
-            let listener = try AgentListener(port: Self.port, path: "/mcp/\(code)", server: server) { [weak self] event in
+            let listener = try AgentListener(port: Self.port, path: path, server: server) { [weak self] event in
                 Task { @MainActor in self?.heard(event) }
             }
             self.listener = listener
@@ -286,7 +297,8 @@ nonisolated final class AgentListener: @unchecked Sendable {
 
     private let queue = DispatchQueue(label: "broidy.mcp", qos: .userInitiated)
     private let listener: NWListener
-    private let path: String
+    /// (The queue's, as what follows it is.)
+    private var path: String
     private let server: McpServer
     private let tell: @Sendable (Event) -> Void
     /// Who each agent said it was, by what its requests say sent them.
@@ -326,6 +338,14 @@ nonisolated final class AgentListener: @unchecked Sendable {
                 connection.cancel()
             }
             connections.removeAll()
+        }
+    }
+
+    /// Answers at another address from here on, and no longer at the one
+    /// there was.
+    func move(to path: String) {
+        queue.async { [self] in
+            self.path = path
         }
     }
 

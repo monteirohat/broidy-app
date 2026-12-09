@@ -4516,7 +4516,7 @@ final class DrawingTests: XCTestCase {
         XCTAssertEqual(app.staticTexts["mcp-claude-code"].label, "claude mcp add --transport http broidy \(address.label)")
         XCTAssertTrue(app.staticTexts["mcp-entry"].label.contains("\"url\": \"\(address.label)\""))
         XCTAssertTrue(app.buttons["mcp-address-copy"].exists)
-        XCTAssertTrue(app.staticTexts["No agent has connected since Broidy opened."].exists)
+        XCTAssertTrue(reach(app.staticTexts["No agent has connected since Broidy opened."]).exists)
         XCTAssertTrue(reach(app.staticTexts["No tool calls yet."]).exists)
         shoot("mcp-on")
 
@@ -4620,15 +4620,36 @@ final class DrawingTests: XCTestCase {
         app.buttons["Undo"].tap()
         XCTAssertEqual(stitchCount, drawn)
 
-        // Off again: nobody is answered.
+        // Another code, when the address got to someone it shouldn't
+        // have: asked first, and nothing changes for a no.
         app.buttons["Designs"].tap()
         plug.tap()
+        XCTAssertTrue(address.waitForExistence(timeout: 5))
+        let was = address.label
+        app.buttons["mcp-new-code"].tap()
+        XCTAssertTrue(app.alerts["Change the address's code?"].waitForExistence(timeout: 5), "it isn't asked first")
+        app.alerts.buttons["No"].tap()
+        XCTAssertEqual(address.label, was)
+        app.buttons["mcp-new-code"].tap()
+        app.alerts.buttons["Yes"].tap()
+        XCTAssertTrue(app.alerts.firstMatch.waitForNonExistence(timeout: 5))
+        let code = address.label.components(separatedBy: "/mcp/").last ?? ""
+        XCTAssertNotNil(code.range(of: #"^[a-z0-9]{16}$"#, options: .regularExpression), address.label)
+        XCTAssertNotEqual(code, "uitestcode123456")
+        XCTAssertTrue(address.label.hasPrefix(was.replacingOccurrences(of: "uitestcode123456", with: "")), address.label)
+        XCTAssertEqual(app.staticTexts["mcp-claude-code"].label, "claude mcp add --transport http broidy \(address.label)")
+        shoot("mcp-new-code")
+        // The address there was reaches nothing; the new one, the server.
+        XCTAssertEqual(ask(hello).status, 404, "answered at the address there was")
+        XCTAssertEqual(ask(hello, at: code).status, 200)
+
+        // Off again: nobody is answered.
         app.switches["mcp-on"].switches.firstMatch.tap()
         XCTAssertTrue(state.waitForLabel("Stopped"), state.label)
         XCTAssertFalse(address.exists)
         app.buttons["Done"].tap()
         XCTAssertFalse(plug.isSelected)
-        XCTAssertEqual(ask(hello).status, 0, "answered, with the server off")
+        XCTAssertEqual(ask(hello, at: code).status, 0, "answered, with the server off")
     }
 
     func testADesignIsStillThereTheNextTimeTheAppIsOpened() {
