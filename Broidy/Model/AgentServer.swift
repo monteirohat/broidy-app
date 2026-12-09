@@ -197,7 +197,7 @@ final class AgentServer {
             var host = [CChar](repeating: 0, count: Int(NI_MAXHOST))
             guard getnameinfo(address, socklen_t(address.pointee.sa_len), &host, socklen_t(host.count), nil, 0, NI_NUMERICHOST) == 0
             else { continue }
-            let text = String(cString: host)
+            let text = String(decoding: host.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, as: UTF8.self)
             // (An address a network gave it: not one it gave itself.)
             if !text.hasPrefix("169.254.") {
                 found.append((String(cString: interface.ifa_name), text))
