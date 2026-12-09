@@ -1,7 +1,22 @@
-# Broidy
+<p align="center">
+  <img src="docs/media/icon.png" alt="Broidy's icon: a capybara sewn in tan thread on navy" width="128">
+</p>
 
-Draw embroidery on an iPad. Each stroke of the Apple Pencil becomes stitches
-as you draw it, made by Broidy's own engine.
+<h1 align="center">Broidy</h1>
+
+<p align="center">
+  Draw machine embroidery on an iPad.<br>
+  Each stroke of the Apple Pencil becomes stitches as you draw it.
+</p>
+
+<p align="center">
+  iPadOS 18 or later · English and Português (Brasil) · free, no account, no data collected ·
+  <a href="LICENSE">MIT License</a>
+</p>
+
+The stitches are made by [Broidy's own engine](https://github.com/monteirohat/broidy),
+written in Rust: every kind of stitch, lettering, the machine files and the
+SVG a design is kept as.
 
 <p align="center">
   <img src="docs/media/editor.png" alt="A heart sewn as an asanoha sashiko with a border round it, over the word Broidy in a satin script" width="400">
@@ -10,14 +25,16 @@ as you draw it, made by Broidy's own engine.
 
 ## What it does
 
-Version 1.0.0, for iPadOS 18 or later, in English and Brazilian Portuguese.
+Version 1.0.0.
 
 - **Draw**: running and satin stitches with the pen (a satin's width can
   follow its pressure), straight lines, satin columns, areas to fill, paths
   placed point by point, a brush, and an eraser with scissors behind it.
-- **Add**: shapes from a gallery of over a hundred, more downloaded from the
-  catalog kept online, or your own from an SVG or a picture; text in seventeen lettering fonts; a photo, sewn by its light
-  and dark; a border round anything already there.
+- **Add**: shapes from a gallery of over a hundred, more downloaded from
+  the [catalog kept online](https://github.com/monteirohat/broidy/tree/main/shapes),
+  or your own from an SVG or a picture; text in seventeen lettering fonts;
+  a photo, sewn by its light and dark; a border round anything already
+  there.
 - **Sew it as**: any of twelve kinds of stitch, each with its settings:
   along a line (run, satin, blanket, manual) or over an area (fill, contour,
   appliqué, meander, ripple, cross-stitch, tartan, motif). A fill can also be
@@ -30,10 +47,9 @@ Version 1.0.0, for iPadOS 18 or later, in English and Brazilian Portuguese.
   the corner (over the zoom bar's arrow) has the grid, a dot at each needle
   point, the jumps between one piece of thread and the next, and realistic
   thread: each stitch a length of twisted yarn, lighter along its middle
-  and darker where it goes down into the cloth, where it's otherwise a
-  line; and what the design is previewed on: a cloth
-  of any color, plain or in one of seventeen fabrics (a T-shirt's knit,
-  denim, a towel), which change nothing that's sewn.
+  and darker where it goes down into the cloth. And what the design is
+  previewed on: a cloth of any color, plain or in one of seventeen fabrics
+  (a T-shirt's knit, denim, a towel), which changes nothing that's sewn.
 - **Check**: what's likely to go wrong when it's sewn (a design bigger than
   its hoop, stitches too long or too short, thread piled up, a satin too
   narrow, letters too small) is found as you draw: a warning sign in the
@@ -44,7 +60,8 @@ Version 1.0.0, for iPadOS 18 or later, in English and Brazilian Portuguese.
   which Broidy opens again.
 
 Designs are kept on the iPad as you work: each is there, as it was left, the
-next time the app is opened.
+next time the app is opened. Nothing about you leaves it: see
+[PRIVACY.md](PRIVACY.md).
 
 <table>
   <tr>
@@ -119,8 +136,14 @@ rustup target add aarch64-apple-ios aarch64-apple-ios-sim
 ```
 
 `core/` is built on the Broidy engine and its MCP server, which it looks
-for in a `broidy` folder beside this one (`core/Cargo.toml` says where): check that
-repository out there first.
+for in a `broidy` folder beside this one (`core/Cargo.toml` says where):
+check [that repository](https://github.com/monteirohat/broidy) out there
+first.
+
+```sh
+git clone https://github.com/monteirohat/broidy.git
+git clone https://github.com/monteirohat/broidy-app.git
+```
 
 Build the engine once, and again whenever `core/` or the engine changes:
 
@@ -194,6 +217,11 @@ It stands on other people's work:
 
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) says what comes from each
 and under which license.
+
+## Questions and bugs
+
+[Open an issue](https://github.com/monteirohat/broidy-app/issues): a
+picture of the screen, or the design's SVG (Export › SVG), helps.
 
 ## License
 

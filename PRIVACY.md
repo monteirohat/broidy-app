@@ -1,7 +1,13 @@
 # Privacy
 
 Broidy collects no data. It has no account, no analytics, no advertising
-and no tracking, and it doesn't connect to the internet.
+and no tracking.
+
+It goes to the internet only when you open Get shapes (the arrow at the
+top of the gallery of shapes): then it downloads the catalog of shapes
+from the project's page on GitHub, and keeps the shapes you choose on the
+iPad. Nothing of yours is sent with it; GitHub answers that as it answers
+any web page, under its own policy.
 
 The designs you make are kept on your iPad, in the app's own storage (and in
 the iPad's backups, if you make them), and are deleted with the app. Photos,
@@ -23,7 +29,13 @@ Questions: [open an issue](https://github.com/monteirohat/broidy-app/issues).
 ## Privacidade
 
 O Broidy não coleta nenhum dado. Não tem conta, análise de uso, anúncios nem
-rastreamento, e não se conecta à internet.
+rastreamento.
+
+Ele só vai à internet quando você abre Baixar formas (a seta no alto da
+galeria de formas): aí baixa o catálogo de formas da página do projeto no
+GitHub, e guarda no iPad as formas que você escolhe. Nada seu é enviado
+junto; o GitHub responde a isso como a qualquer página da web, sob a
+política dele.
 
 Os bordados que você faz ficam no seu iPad, no espaço do próprio app (e nos
 backups do iPad, se você os fizer), e são apagados com ele. Fotos, imagens e
