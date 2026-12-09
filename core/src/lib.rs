@@ -20,7 +20,10 @@ mod text;
 mod weave;
 
 pub use border::{border_lines, border_lines_round, border_thread};
-pub use catalog::{CatalogGroupRead, CatalogShapeRead, ShapeCatalogRead, catalog_title, shape_catalog};
+pub use catalog::{
+    CatalogGroupRead, CatalogShapeRead, ReadyShapeRead, ReadyShapesRead, ShapeCatalogRead, catalog_title, ready_shapes,
+    shape_catalog,
+};
 pub use erase::{AreaErased, AreaPiece, LineErased, erase_area, erase_line};
 pub use export::{AfterSewn, ExportObject, export_machine, export_svg, run_to_next};
 pub use issues::{DesignIssue, IssueKind, IssueLevel, design_issues};
@@ -3025,5 +3028,27 @@ mod tests {
         assert!(whale.outline.split(' ').count() > 20);
         // What isn't a catalog is none.
         assert!(shape_catalog(b"<html>".to_vec()).is_none());
+    }
+
+    #[test]
+    fn the_ready_shapes_are_the_engines() {
+        let ready = ready_shapes();
+        assert_eq!((ready.shapes.len(), ready.groups.len()), (119, 11));
+        assert_eq!(ready.shapes.iter().filter(|shape| shape.usual).count(), 16);
+        assert_eq!(ready.groups[0].id, "basic");
+        assert_eq!(catalog_title(ready.groups[9].titles.clone(), "pt-BR".into()), "Manchas");
+        // Each in a group there is, named, one line round in its box.
+        for shape in &ready.shapes {
+            assert!(ready.groups.iter().any(|group| group.id == shape.group), "{}", shape.id);
+            assert!(shape.outline.len() >= 6 && shape.outline.len() % 2 == 0, "{}", shape.id);
+            assert!(shape.outline.iter().all(|at| at.abs() <= 0.5 + 1e-6), "{}", shape.id);
+        }
+        let circle = &ready.shapes[0];
+        assert!(circle.usual && circle.id == "circle" && circle.group == "basic");
+        assert_eq!(catalog_title(circle.titles.clone(), "pt-BR".into()), "Círculo");
+        let label = ready.shapes.iter().find(|shape| shape.id == "label-3").expect("no label 3");
+        assert!(!label.usual);
+        assert_eq!(catalog_title(label.titles.clone(), "en".into()), "Label 3");
+        assert_eq!(catalog_title(label.titles.clone(), "pt-BR".into()), "Etiqueta 3");
     }
 }

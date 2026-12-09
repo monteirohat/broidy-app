@@ -1,7 +1,9 @@
-//! The catalog of shapes, as it's downloaded: the engine reads it, and
-//! says which shapes there are to use.
+//! The shapes there are: the ones the engine has ready, and the catalog
+//! of more, as it's downloaded (the engine reads it, and says which
+//! shapes there are to use).
 
 use broidy_engine::shapes::catalog::{Catalog, Names};
+use broidy_engine::shapes::{self, Group};
 use std::collections::HashMap;
 
 /// A group of the catalog's shapes: what it goes by, and what it's
@@ -30,8 +32,50 @@ pub struct ShapeCatalogRead {
     pub shapes: Vec<CatalogShapeRead>,
 }
 
+/// A shape the app has without downloading it, as the engine has it:
+/// what it goes by, its group, what it's called in each language, the
+/// way round it as x, y, x, y… in a box one unit a side about zero, y
+/// down, and whether it's one of the usual ones, offered straight from
+/// the tools.
+#[derive(uniffi::Record, Clone, Debug, PartialEq)]
+pub struct ReadyShapeRead {
+    pub id: String,
+    pub group: String,
+    pub titles: HashMap<String, String>,
+    pub outline: Vec<f64>,
+    pub usual: bool,
+}
+
+/// The shapes the app has without downloading them, and their groups, in
+/// the order they're shown.
+#[derive(uniffi::Record, Clone, Debug, PartialEq)]
+pub struct ReadyShapesRead {
+    pub groups: Vec<CatalogGroupRead>,
+    pub shapes: Vec<ReadyShapeRead>,
+}
+
 fn names(said: &Names) -> HashMap<String, String> {
     said.iter().map(|(tag, name)| (tag.clone(), name.clone())).collect()
+}
+
+/// Every shape the engine has ready, by its groups.
+#[uniffi::export]
+pub fn ready_shapes() -> ReadyShapesRead {
+    let usual: Vec<String> = shapes::usual().into_iter().map(|shape| shape.id).collect();
+    ReadyShapesRead {
+        groups: (Group::ALL.iter())
+            .map(|group| CatalogGroupRead { id: group.id().to_string(), titles: names(&group.titles()) })
+            .collect(),
+        shapes: (shapes::ready().into_iter())
+            .map(|shape| ReadyShapeRead {
+                usual: usual.contains(&shape.id),
+                group: shape.group.id().to_string(),
+                titles: names(&shape.titles),
+                outline: shape.outline.iter().flat_map(|p| [p.x, p.y]).collect(),
+                id: shape.id,
+            })
+            .collect(),
+    }
 }
 
 /// The catalog of shapes in `json` (its `index.json`), with only the

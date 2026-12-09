@@ -111,11 +111,11 @@ struct ShapePicker: View {
 }
 
 /// Every shape there is, on a page of its own: the person's own first,
-/// then the ones downloaded, then the ready ones, one group after another,
-/// each shape a tile to tap. The plus at its top adds shapes from a file:
-/// a drawing (SVG) or a picture, each thing in it that stands apart a
-/// shape. The button beside it opens the catalog of shapes, to download
-/// more.
+/// then the ones downloaded, then the ready ones (the engine's), one group
+/// after another, each shape a tile to tap. The plus at its top adds
+/// shapes from a file: a drawing (SVG) or a picture, each thing in it that
+/// stands apart a shape. The button beside it opens the catalog of shapes,
+/// to download more.
 struct ShapeGallery: View {
     let settings: AppSettings
     let onChoose: (ShapeItem) -> Void
@@ -130,7 +130,7 @@ struct ShapeGallery: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 28) {
                     if !settings.ownShapes.isEmpty {
-                        group("My shapes") {
+                        group(Text("My shapes")) {
                             ForEach(settings.ownShapes) { shape in
                                 tile(shape.item)
                                     .contextMenu {
@@ -142,7 +142,7 @@ struct ShapeGallery: View {
                         }
                     }
                     if !settings.downloadedShapes.isEmpty {
-                        group("Downloaded") {
+                        group(Text("Downloaded")) {
                             ForEach(settings.downloadedShapes) { shape in
                                 tile(shape.item)
                                     .contextMenu {
@@ -153,9 +153,9 @@ struct ShapeGallery: View {
                             }
                         }
                     }
-                    ForEach(ReadyShape.Group.allCases) { group in
-                        self.group(group.title) {
-                            ForEach(ShapeCatalog.ready.filter { $0.group == group }) { shape in
+                    ForEach(ShapeCatalog.groups) { group in
+                        self.group(Text(verbatim: group.title)) {
+                            ForEach(ShapeCatalog.ready.filter { $0.group == group.id }) { shape in
                                 tile(shape)
                             }
                         }
@@ -234,9 +234,9 @@ struct ShapeGallery: View {
         }
     }
 
-    private func group<Tiles: View>(_ title: LocalizedStringKey, @ViewBuilder tiles: () -> Tiles) -> some View {
+    private func group<Tiles: View>(_ title: Text, @ViewBuilder tiles: () -> Tiles) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(title)
+            title
                 .font(.title3.weight(.semibold))
                 .accessibilityAddTraits(.isHeader)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 112), spacing: 12)], spacing: 12) {

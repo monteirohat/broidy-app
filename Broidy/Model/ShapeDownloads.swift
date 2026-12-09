@@ -18,7 +18,7 @@ struct DownloadedShape: Identifiable, Equatable {
     }
 
     var item: ShapeItem {
-        ShapeItem(id: id, title: Text(verbatim: title), group: ReadyShape.Group(rawValue: group), outline: outline)
+        ShapeItem(id: id, title: Text(verbatim: title), group: group, outline: outline)
     }
 
     init(id: String, group: String, titles: [String: String], outline: [CGPoint]) {

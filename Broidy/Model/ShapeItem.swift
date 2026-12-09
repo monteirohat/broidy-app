@@ -1,4 +1,5 @@
 import SwiftUI
+import BroidyCore
 
 /// A shape there is to add to a design: one of the ready ones, or one the
 /// person added. The same outline is what's shown to choose it by and
@@ -7,8 +8,9 @@ struct ShapeItem: Identifiable {
     /// "heart", "label-3", or "own-" and something of its own.
     let id: String
     let title: Text
-    /// Where the gallery has it. None: among the person's own.
-    let group: ReadyShape.Group?
+    /// The group it's in (`basic`, `stars`). None: among the person's
+    /// own.
+    let group: String?
     /// The way round it, back to where it starts: points in a box one unit
     /// a side with its middle at zero, y down.
     let outline: [CGPoint]
@@ -19,6 +21,11 @@ struct ShapeItem: Identifiable {
         path.addLines(outline.map { CGPoint(x: (0.5 + $0.x) * size, y: (0.5 + $0.y) * size) })
         path.closeSubpath()
         return path
+    }
+
+    /// An outline from x, y, x, y…, as the engine gives it.
+    nonisolated static func outline(_ numbers: [Double]) -> [CGPoint] {
+        stride(from: 0, to: numbers.count - 1, by: 2).map { CGPoint(x: numbers[$0], y: numbers[$0 + 1]) }
     }
 
     /// An outline from the "x,y x,y" it's kept as, in ten-thousandths; and
@@ -35,57 +42,33 @@ struct ShapeItem: Identifiable {
     }
 }
 
-extension ReadyShape {
-    var item: ShapeItem {
-        ShapeItem(id: rawValue, title: Text(title), group: group, outline: outline)
-    }
-}
-
-/// What the ready shapes taken from sheets of vectors are: there are
-/// several of each, told apart by number.
-enum ShapeFamily: String {
-    case lightning, star, flower, badge, label, blob, abstract
-
-    var group: ReadyShape.Group {
-        switch self {
-        case .lightning: .symbols
-        case .star: .stars
-        case .flower: .flowers
-        case .badge: .badges
-        case .label: .labels
-        case .blob: .blobs
-        case .abstract: .abstract
-        }
-    }
-
-    func title(_ number: Int) -> LocalizedStringKey {
-        switch self {
-        case .lightning: "Lightning"
-        case .star: "Star \(number)"
-        case .flower: "Flower \(number)"
-        case .badge: "Badge \(number)"
-        case .label: "Label \(number)"
-        case .blob: "Blob \(number)"
-        case .abstract: "Abstract \(number)"
-        }
-    }
-}
-
-/// Every ready shape there is.
+/// The shapes the app has without downloading them: the engine's, in
+/// its groups, named in the language the app is in.
 enum ShapeCatalog {
-    static let ready: [ShapeItem] = ReadyShape.allCases.map(\.item) + ReadyShapeSheets.shapes.compactMap { shape in
-        guard let family = ShapeFamily(rawValue: shape.family) else { return nil }
-        return ShapeItem(
-            id: "\(shape.family)-\(shape.number)",
-            title: Text(family.title(shape.number)),
-            group: family.group,
+    /// A group of them, as the gallery lays them out.
+    struct Group: Identifiable {
+        /// What it goes by: `basic`, `stars`.
+        let id: String
+        let title: String
+    }
+
+    private static let built = readyShapes()
+
+    static let groups: [Group] = built.groups.map { Group(id: $0.id, title: ShapeCatalogSource.said($0.titles)) }
+
+    /// Every ready shape there is.
+    static let ready: [ShapeItem] = built.shapes.map { shape in
+        ShapeItem(
+            id: shape.id,
+            title: Text(verbatim: ShapeCatalogSource.said(shape.titles)),
+            group: shape.group,
             outline: ShapeItem.outline(shape.outline)
         )
     }
 
     /// The shapes offered straight from the tools; the gallery has them
     /// all.
-    static let usual: [ShapeItem] = ReadyShape.usual.map(\.item)
+    static let usual: [ShapeItem] = zip(built.shapes, ready).filter { $0.0.usual }.map(\.1)
 
     /// The shape that goes by `id`: a ready one, one of `own`, or one
     /// `downloaded`.

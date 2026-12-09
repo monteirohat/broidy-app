@@ -241,26 +241,6 @@
         }
       }
     },
-    "Abstract": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abstratas"
-          }
-        }
-      }
-    },
-    "Abstract %lld": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abstrata %lld"
-          }
-        }
-      }
-    },
     "Activity": {
       "localizations": {
         "pt-BR": {
@@ -451,16 +431,6 @@
         }
       }
     },
-    "Animals": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Animais"
-          }
-        }
-      }
-    },
     "Appearance": {
       "localizations": {
         "pt-BR": {
@@ -531,16 +501,6 @@
         }
       }
     },
-    "Arrow": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Seta"
-          }
-        }
-      }
-    },
     "Artwork": {
       "localizations": {
         "pt-BR": {
@@ -591,46 +551,6 @@
         }
       }
     },
-    "Badge %lld": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Selo %lld"
-          }
-        }
-      }
-    },
-    "Badges": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Selos"
-          }
-        }
-      }
-    },
-    "Banner": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Faixa"
-          }
-        }
-      }
-    },
-    "Banner arch": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Faixa em arco"
-          }
-        }
-      }
-    },
     "Baseline": {
       "localizations": {
         "pt-BR": {
@@ -667,16 +587,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ponto triplo"
-          }
-        }
-      }
-    },
-    "Beetle": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Besouro"
           }
         }
       }
@@ -742,32 +652,12 @@
         }
       }
     },
-    "Blob %lld": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mancha %lld"
-          }
-        }
-      }
-    },
     "Blob Brush": {
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
             "value": "Pincel de bolhas"
-          }
-        }
-      }
-    },
-    "Blobs": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Manchas"
           }
         }
       }
@@ -789,26 +679,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Negrito"
-          }
-        }
-      }
-    },
-    "Book": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Livro"
-          }
-        }
-      }
-    },
-    "Bookmark": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Marcador"
           }
         }
       }
@@ -884,26 +754,6 @@
       },
       "extractionState": "manual"
     },
-    "Butterfly": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Borboleta"
-          }
-        }
-      }
-    },
-    "Cactus": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cacto"
-          }
-        }
-      }
-    },
     "Cancel": {
       "localizations": {
         "pt-BR": {
@@ -974,16 +824,6 @@
         }
       }
     },
-    "Cherry": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cereja"
-          }
-        }
-      }
-    },
     "Choose a color, or type its hex code.": {
       "localizations": {
         "pt-BR": {
@@ -1010,16 +850,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Escolha ao compartilhar"
-          }
-        }
-      }
-    },
-    "Circle": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Círculo"
           }
         }
       }
@@ -1080,26 +910,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fechar o player"
-          }
-        }
-      }
-    },
-    "Cloud": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nuvem"
-          }
-        }
-      }
-    },
-    "Clouds": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nuvens"
           }
         }
       }
@@ -1434,16 +1244,6 @@
         }
       }
     },
-    "Diamond": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Losango"
-          }
-        }
-      }
-    },
     "Direction": {
       "localizations": {
         "pt-BR": {
@@ -1554,32 +1354,12 @@
         }
       }
     },
-    "Drop": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gota"
-          }
-        }
-      }
-    },
     "Edge walk": {
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
             "value": "Contorno"
-          }
-        }
-      }
-    },
-    "Ellipse": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Elipse"
           }
         }
       }
@@ -1830,16 +1610,6 @@
         }
       }
     },
-    "Fire": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fogo"
-          }
-        }
-      }
-    },
     "Fit": {
       "localizations": {
         "pt-BR": {
@@ -1896,36 +1666,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Refletir na vertical"
-          }
-        }
-      }
-    },
-    "Flower": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Flor"
-          }
-        }
-      }
-    },
-    "Flower %lld": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Flor %lld"
-          }
-        }
-      }
-    },
-    "Flowers": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Flores"
           }
         }
       }
@@ -2038,16 +1778,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Com problemas"
-          }
-        }
-      }
-    },
-    "Heart": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Coração"
           }
         }
       }
@@ -2168,16 +1898,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bastidor"
-          }
-        }
-      }
-    },
-    "Hummingbird": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Beija-flor"
           }
         }
       }
@@ -2342,26 +2062,6 @@
         }
       }
     },
-    "Label %lld": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Etiqueta %lld"
-          }
-        }
-      }
-    },
-    "Labels": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Etiquetas"
-          }
-        }
-      }
-    },
     "Last opened": {
       "localizations": {
         "pt-BR": {
@@ -2468,16 +2168,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Claro"
-          }
-        }
-      }
-    },
-    "Lightning": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Raio"
           }
         }
       }
@@ -2592,26 +2282,6 @@
         }
       }
     },
-    "Monstera": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Costela-de-adão"
-          }
-        }
-      }
-    },
-    "Moon": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lua"
-          }
-        }
-      }
-    },
     "More shapes…": {
       "localizations": {
         "pt-BR": {
@@ -2688,16 +2358,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cru"
-          }
-        }
-      }
-    },
-    "Nature": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Natureza"
           }
         }
       }
@@ -2963,16 +2623,6 @@
         }
       }
     },
-    "Objects": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Objetos"
-          }
-        }
-      }
-    },
     "Off": {
       "localizations": {
         "pt-BR": {
@@ -3043,16 +2693,6 @@
         }
       }
     },
-    "Open book": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Livro aberto"
-          }
-        }
-      }
-    },
     "Or tap the cloth where the text goes.": {
       "localizations": {
         "pt-BR": {
@@ -3104,26 +2744,6 @@
         }
       }
     },
-    "Palm": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Palmeira"
-          }
-        }
-      }
-    },
-    "Paperclip": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Clipe"
-          }
-        }
-      }
-    },
     "Passes": {
       "localizations": {
         "pt-BR": {
@@ -3170,16 +2790,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Caneta"
-          }
-        }
-      }
-    },
-    "Pentagon": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pentágono"
           }
         }
       }
@@ -3245,16 +2855,6 @@
       },
       "extractionState": "manual"
     },
-    "Pinwheel": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cata-vento"
-          }
-        }
-      }
-    },
     "Place": {
       "localizations": {
         "pt-BR": {
@@ -3281,16 +2881,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Player"
-          }
-        }
-      }
-    },
-    "Plus": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cruz"
           }
         }
       }
@@ -3456,16 +3046,6 @@
         }
       }
     },
-    "Rectangle": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Retângulo"
-          }
-        }
-      }
-    },
     "Red": {
       "localizations": {
         "pt-BR": {
@@ -3513,16 +3093,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Restaurar padrões"
-          }
-        }
-      }
-    },
-    "Ribbon": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fita"
           }
         }
       }
@@ -3767,16 +3337,6 @@
         }
       }
     },
-    "Saturn": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Saturno"
-          }
-        }
-      }
-    },
     "Save": {
       "localizations": {
         "pt-BR": {
@@ -4007,16 +3567,6 @@
         }
       }
     },
-    "Snowflake": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Floco de neve"
-          }
-        }
-      }
-    },
     "Spacing": {
       "localizations": {
         "pt-BR": {
@@ -4067,52 +3617,12 @@
         }
       }
     },
-    "Square": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quadrado"
-          }
-        }
-      }
-    },
     "Square eraser": {
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
             "value": "Borracha quadrada"
-          }
-        }
-      }
-    },
-    "Star": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Estrela"
-          }
-        }
-      }
-    },
-    "Star %lld": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Estrela %lld"
-          }
-        }
-      }
-    },
-    "Stars": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Estrelas"
           }
         }
       }
@@ -4313,16 +3823,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Estilo"
-          }
-        }
-      }
-    },
-    "Symbols": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Símbolos"
           }
         }
       }
@@ -4758,26 +4258,6 @@
         }
       }
     },
-    "Tree": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Árvore"
-          }
-        }
-      }
-    },
-    "Triangle": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Triângulo"
-          }
-        }
-      }
-    },
     "Trim": {
       "localizations": {
         "pt-BR": {
@@ -4974,36 +4454,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Onda"
-          }
-        }
-      }
-    },
-    "Whale": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Baleia"
-          }
-        }
-      }
-    },
-    "Whale leaping": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Baleia saltando"
-          }
-        }
-      }
-    },
-    "Whale tail": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cauda de baleia"
           }
         }
       }

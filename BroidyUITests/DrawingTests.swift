@@ -1919,6 +1919,43 @@ final class DrawingTests: XCTestCase {
         XCTAssertFalse(recent("star").exists)
     }
 
+    /// The ready shapes and their groups are the engine's, named in the
+    /// language the app is in.
+    func testTheReadyShapesAreNamedInTheAppsLanguage() {
+        app.terminate()
+        var arguments = app.launchArguments
+        arguments[arguments.firstIndex(of: "(en)")!] = "(pt-BR)"
+        arguments[arguments.firstIndex(of: "en_US")!] = "pt_BR"
+        app.launchArguments = arguments
+        app.launch()
+        app.buttons["new-design-center"].tap()
+        app.buttons["Criar"].tap()
+        let shapes = app.buttons["Formas"]
+        XCTAssertTrue(shapes.waitForExistence(timeout: 5), "the editor didn't open")
+
+        // The usual ones, beside the tools.
+        shapes.tap()
+        XCTAssertTrue(shape("circle").waitForExistence(timeout: 5))
+        XCTAssertEqual(shape("circle").label, "Círculo")
+        XCTAssertEqual(shape("moon").label, "Lua")
+        XCTAssertEqual(Self.shapes.filter { shape($0).exists }.count, 16)
+        shoot("shapes-pt")
+
+        // The gallery of them all, by groups.
+        app.buttons["more-shapes"].tap()
+        XCTAssertTrue(inGallery("circle").waitForExistence(timeout: 5))
+        for group in ["Básicas", "Símbolos", "Natureza"] {
+            XCTAssertTrue(app.staticTexts[group].exists, group)
+        }
+        shoot("shape-gallery-pt")
+        XCTAssertEqual(found("whaleTail").label, "Cauda de baleia")
+        XCTAssertEqual(found("label-3").label, "Etiqueta 3")
+        XCTAssertTrue(app.staticTexts["Etiquetas"].exists)
+        found("label-3").tap()
+        XCTAssertTrue(inGallery("label-3").waitForNonExistence(timeout: 5))
+        XCTAssertGreaterThan(stitchCount, 100)
+    }
+
     func testEveryDrawnShapeIsSomethingToSew() {
         startDesign()
         var sewn = 0
