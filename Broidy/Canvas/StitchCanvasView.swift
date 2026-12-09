@@ -333,7 +333,7 @@ final class StitchCanvasView: UIView, UIGestureRecognizerDelegate {
         }
     }
     /// Thread has a dot at each needle point; and it's drawn as yarn,
-    /// each stitch round and lit, or as a line with the light along it.
+    /// each stitch a length of it, or as a line with the light along it.
     var needlePoints = false {
         didSet { if needlePoints != oldValue { dress() } }
     }

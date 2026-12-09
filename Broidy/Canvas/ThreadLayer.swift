@@ -29,7 +29,7 @@ final class ThreadLayer {
     /// Thread has a dot where the needle goes down at each stitch.
     /// (Stitch lines have them whatever this says: they're what's shown.)
     var needlePoints = false
-    /// Thread is drawn as yarn, each stitch round and lit: not here, but
+    /// Thread is drawn as yarn, each stitch a length of it: not here, but
     /// by the one who draws yarn (`YarnRenderer`), who's given what
     /// there is to draw (`yarn`) and where (`placed`). Off, it's a line
     /// with the light along it.

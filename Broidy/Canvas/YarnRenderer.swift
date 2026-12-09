@@ -23,8 +23,9 @@ private struct YarnPlaced {
     var unused = SIMD2<Float>(0, 0)
 }
 
-/// Draws thread as yarn: each stitch a length of it, round and lit, with
-/// its plies and its shadow (see `YarnShader`). All the thread there is to
+/// Draws thread as yarn: each stitch a length of it, lighter along its
+/// middle, with its plies, going down into the cloth at each end (see
+/// `YarnShader`). All the thread there is to
 /// show goes in one layer, drawn in the order it's sewn, what's sewn
 /// later over what's sewn before.
 ///

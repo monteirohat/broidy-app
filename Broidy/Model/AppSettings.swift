@@ -59,8 +59,9 @@ final class AppSettings {
         didSet { defaults.set(showsJumps, forKey: "jumps") }
     }
 
-    /// Thread is drawn as yarn: each stitch round and lit, with its
-    /// plies and its shadow. Off, it's a line with the light along it.
+    /// Thread is drawn as yarn: each stitch a length of it, with its
+    /// plies, darker where it goes down into the cloth. Off, it's a line
+    /// with the light along it.
     var realisticThread: Bool {
         didSet { defaults.set(realisticThread, forKey: "realisticThread") }
     }

@@ -29,8 +29,9 @@ Version 1.0.0, for iPadOS 18 or later, in English and Brazilian Portuguese.
   rulers, and a player that sews the design a stitch at a time. The eye in
   the corner (over the zoom bar's arrow) has the grid, a dot at each needle
   point, the jumps between one piece of thread and the next, and realistic
-  thread: each stitch a round, twisted yarn with its own light and shadow,
-  where it's otherwise a line; and what the design is previewed on: a cloth
+  thread: each stitch a length of twisted yarn, lighter along its middle
+  and darker where it goes down into the cloth, where it's otherwise a
+  line; and what the design is previewed on: a cloth
   of any color, plain or in one of seventeen fabrics (a T-shirt's knit,
   denim, a towel), which change nothing that's sewn.
 - **Export**: machine files (DST, EXP, PES, JEF, VP3), a picture (PNG, on
