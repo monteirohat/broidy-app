@@ -1,4 +1,5 @@
 import SwiftUI
+import BroidyCore
 
 /// Down the right side of the editor: what's in the design, in the order
 /// it's sewn. Tapping one picks it out on the cloth, alone; its check
@@ -14,13 +15,38 @@ struct LayersPanel: View {
     let onClose: () -> Void
     /// The layer being given another name: tapped twice.
     @State private var renaming: StitchObject.ID?
+    /// The list of what's likely to go wrong is open.
+    @State private var showingIssues = false
+    /// The layer an issue was about, to bring into sight.
+    @State private var shown: StitchObject.ID?
 
     var body: some View {
         VStack(spacing: 0) {
             HStack {
+                // (A little smaller where there isn't room for it and the
+                // buttons beside it, in a language of longer words.)
                 Text("Layers")
                     .font(.title3.weight(.bold))
-                Spacer()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                Spacer(minLength: 0)
+                // Something's likely to go wrong when it's sewn: a sign
+                // that opens the list of what.
+                if let worst = model.issues.worst {
+                    Button {
+                        showingIssues = true
+                    } label: {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .font(.system(size: 18, weight: .semibold))
+                            .foregroundStyle(worst.color)
+                            .frame(width: 30, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityLabel("Issues")
+                    .accessibilityValue(Text(verbatim: "\(model.issues.count)"))
+                    .accessibilityIdentifier("layers-issues")
+                    .transition(.opacity)
+                }
                 // What there is to add to the design from elsewhere.
                 Menu {
                     Button {
@@ -55,6 +81,8 @@ struct LayersPanel: View {
                     .padding(.trailing, 4)
                     .contentShape(Rectangle())
                 }
+                // (All of its word, whatever else is in the row.)
+                .fixedSize()
                 .accessibilityLabel("Add")
                 .accessibilityIdentifier("layers-add")
                 Button(action: onClose) {
@@ -81,14 +109,29 @@ struct LayersPanel: View {
                 Spacer(minLength: 0)
             } else {
                 // Scrolling once they don't fit.
-                List {
-                    rows
+                ScrollViewReader { list in
+                    List {
+                        rows
+                    }
+                    .listStyle(.plain)
+                    .scrollContentBackground(.hidden)
+                    .scrollBounceBehavior(.basedOnSize)
+                    .environment(\.defaultMinListRowHeight, 0)
+                    .frame(maxHeight: .infinity)
+                    // The layer an issue was about, where it can be seen.
+                    .onChange(of: shown) { _, id in
+                        guard let id else { return }
+                        withAnimation { list.scrollTo(id, anchor: .center) }
+                        shown = nil
+                    }
                 }
-                .listStyle(.plain)
-                .scrollContentBackground(.hidden)
-                .scrollBounceBehavior(.basedOnSize)
-                .environment(\.defaultMinListRowHeight, 0)
-                .frame(maxHeight: .infinity)
+            }
+        }
+        .animation(.default, value: model.issues.worst)
+        .sheet(isPresented: $showingIssues) {
+            IssuesSheet(model: model) { issue in
+                model.show(issue)
+                shown = issue.object
             }
         }
         .frame(width: SidePanel.width)
@@ -107,7 +150,11 @@ struct LayersPanel: View {
                 Button {
                     model.select(object.id)
                 } label: {
-                    LayerRow(number: index + 1, object: object, picked: picked)
+                    // (Its sign, where something's likely to go wrong with it.)
+                    LayerRow(
+                        number: index + 1, object: object, picked: picked, counted: true,
+                        flag: model.issues.filter { $0.object == object.id }.worst
+                    )
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(picked ? .isSelected : [])
@@ -252,6 +299,12 @@ struct LayerRow: View {
     let number: Int
     let object: StitchObject
     let picked: Bool
+    /// How many stitches it is, as the number alone: with room beside it
+    /// for the sign of an issue.
+    var counted = false
+    /// Something's likely to go wrong with it when it's sewn: how
+    /// serious the worst of it is.
+    var flag: IssueLevel?
 
     var body: some View {
         HStack(spacing: 12) {
@@ -277,10 +330,27 @@ struct LayerRow: View {
                     Text(verbatim: object.name).font(.subheadline.weight(.semibold)).lineLimit(1)
                     Text(verbatim: object.name).font(.headline).lineLimit(2).minimumScaleFactor(0.7)
                 }
-                Text("\(object.stitches.count) stitches")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                HStack(spacing: 5) {
+                    if counted {
+                        // (Still said as so many stitches, read aloud.)
+                        Text(object.stitches.count, format: .number)
+                            .accessibilityLabel("\(object.stitches.count) stitches")
+                    } else {
+                        Text("\(object.stitches.count) stitches")
+                    }
+                    if let flag {
+                        // (As tall as nothing, as the row sees it: it
+                        // comes and goes without the row moving.)
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .foregroundStyle(flag.color)
+                            .fixedSize()
+                            .frame(height: 0)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
             }
             .opacity(object.hidden ? 0.4 : 1)
             Spacer(minLength: 0)
@@ -290,6 +360,7 @@ struct LayerRow: View {
         .padding(.vertical, 8)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+        .accessibilityValue(flag.map { _ in Text("Has issues") } ?? Text(verbatim: ""))
     }
 
     /// The object's stitches, fitted to the picture.

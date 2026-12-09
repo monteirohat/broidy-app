@@ -8,6 +8,7 @@ mod border;
 mod curve;
 mod erase;
 mod export;
+mod issues;
 mod kept;
 mod mcp;
 mod open;
@@ -20,6 +21,7 @@ mod weave;
 pub use border::{border_lines, border_lines_round, border_thread};
 pub use erase::{AreaErased, AreaPiece, LineErased, erase_area, erase_line};
 pub use export::{AfterSewn, ExportObject, export_machine, export_svg, run_to_next};
+pub use issues::{DesignIssue, IssueKind, IssueLevel, design_issues};
 pub use kept::{KeptDesign, KeptObject, KeptPiece, KeptPoint, KeptRung, KeptThread, design_kept, design_of_kept};
 pub use mcp::{
     McpAgent, McpCall, McpChange, McpDesigns, McpListed, McpObject, McpPart, McpRead, McpReply, McpServer, McpStep, McpTool, mcp_agents,
@@ -2959,5 +2961,50 @@ mod tests {
         assert!(stitch_column(rungs(&straight[..1]), plain(StitchKind::Satin), 0).points.is_empty());
         let flat = [[(0.0, 0.0, true), (0.0, 0.0, true)], [(30.0, 0.0, true), (30.0, 0.0, true)]];
         assert!(stitch_column(rungs(&flat), plain(StitchKind::Satin), 0).points.is_empty());
+    }
+
+    #[test]
+    fn a_designs_issues_are_found_and_said_of_the_object_theyre_in() {
+        // A line, a satin and a fill, as they're drawn: nothing to say.
+        let sound = || {
+            vec![
+                object("Run 1", pen(120, 60.0, |_| 1.0), plain(StitchKind::Running), NAVY),
+                object("Satin 1", pen(120, 60.0, |t| 0.3 + 0.7 * t), plain(StitchKind::Satin), NAVY),
+                object("Fill 1", pen_round(30.0, 0.0, 30.0, 0.0), plain(StitchKind::Fill), 0x2E8B57),
+            ]
+        };
+        assert_eq!(design_issues("Sound".into(), 130.0, 180.0, sound()), vec![]);
+
+        // In a hoop it's bigger than: said first, of the design.
+        let found = design_issues("Big".into(), 50.0, 50.0, sound());
+        let first = found.first().expect("nothing's said of a design bigger than its hoop");
+        assert_eq!((first.level, first.kind, first.object), (IssueLevel::Error, IssueKind::TooBigForHoop, None));
+        assert!(first.values.len() == 4 && first.values[0] > 50.0 && first.values[2] == 50.0, "{:?}", first.values);
+
+        // Small letters in satin, after the others: too narrow, and said
+        // of the object they are (the fourth).
+        let said = lettering("Hen");
+        let text = |kind: StitchKind| ExportObject {
+            sewn: stitch_text(said.clone(), plain(kind), 0.0, -30.0, 0.0, false, NAVY),
+            text: Some(said.clone()),
+            y: -30.0,
+            ..object("Text 1", Vec::new(), plain(kind), NAVY)
+        };
+        let mut objects = sound();
+        objects.push(text(StitchKind::Satin));
+        let found = design_issues("Small".into(), 130.0, 180.0, objects);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert_eq!((found[0].level, found[0].kind, found[0].object), (IssueLevel::Warning, IssueKind::NarrowSatin, Some(3)));
+        assert!(found[0].values[0] > 0.3 && found[0].values[0] < 1.0, "{:?}", found[0].values);
+
+        // Filled, they've pieces of thread too short to hold: said once,
+        // however many there are.
+        let found = design_issues("Filled".into(), 130.0, 180.0, vec![text(StitchKind::Fill)]);
+        let short: Vec<_> = found.iter().filter(|issue| issue.kind == IssueKind::ShortRun).collect();
+        assert_eq!(short.len(), 1, "{found:?}");
+        assert!(short[0].object == Some(0) && short[0].places >= 2, "{:?}", short[0]);
+
+        // Nothing drawn: nothing to say.
+        assert_eq!(design_issues("None".into(), 130.0, 180.0, Vec::new()), vec![]);
     }
 }

@@ -548,6 +548,69 @@ final class DrawingTests: XCTestCase {
         XCTAssertTrue(app.otherElements["layers-panel"].staticTexts["Layers"].waitForNonExistence(timeout: 5))
     }
 
+    func testWhatsLikelyToGoWrongIsSignedInTheLayersAndListedToPickFrom() {
+        startDesign()
+        app.buttons["Layers"].tap()
+        let panel = app.otherElements["layers-panel"]
+        let sign = app.buttons["layers-issues"]
+        let layer = { (name: String) in
+            self.app.buttons.matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS 'stitches'", name)).firstMatch
+        }
+
+        // A line long enough to hold: nothing to say of it.
+        draw(from: CGVector(dx: 0.18, dy: 0.40), to: CGVector(dx: 0.50, dy: 0.44))
+        let sound = layer("Run 1")
+        XCTAssertTrue(sound.waitForExistence(timeout: 5), "the line isn't in the layers")
+        XCTAssertFalse(sign.waitForExistence(timeout: 2), "a sign of issues, of a line with none")
+        XCTAssertEqual(sound.value as? String ?? "", "")
+        let height = sound.frame.height
+
+        // And one of a stitch or two: too short to hold. The sign comes
+        // up beside the button that adds, to its left.
+        draw(from: CGVector(dx: 0.30, dy: 0.60), to: CGVector(dx: 0.325, dy: 0.60))
+        let short = layer("Run 2")
+        XCTAssertTrue(short.waitForExistence(timeout: 5), "the short line isn't in the layers")
+        XCTAssertTrue(sign.waitForExistence(timeout: 5), "no sign of issues, of a line too short to hold")
+        let add = app.buttons["layers-add"]
+        XCTAssertLessThanOrEqual(sign.frame.maxX, add.frame.minX + 1)
+        XCTAssertEqual(sign.frame.midY, add.frame.midY, accuracy: 1)
+        XCTAssertGreaterThan(sign.frame.minX, panel.staticTexts["Layers"].frame.maxX)
+        XCTAssertEqual(sign.value as? String, "1")
+        // The layer it's about has the sign too, and is no taller for it;
+        // the other hasn't.
+        XCTAssertEqual(short.value as? String, "Has issues")
+        XCTAssertEqual(sound.value as? String ?? "", "")
+        XCTAssertEqual(short.frame.height, height, accuracy: 0.5)
+        XCTAssertEqual(sound.frame.height, height, accuracy: 0.5)
+        shoot("issues-layers")
+
+        // The sign opens the list: what it is, and the layer it's about.
+        XCTAssertEqual(picked, "")
+        XCTAssertFalse(app.buttons["Select"].isSelected)
+        sign.tap()
+        let issue = app.buttons["issue-1"]
+        XCTAssertTrue(issue.waitForExistence(timeout: 5), "the list of issues didn't open")
+        XCTAssertTrue(app.navigationBars["Issues"].exists)
+        XCTAssertTrue(issue.label.contains("Thread too short to hold"), issue.label)
+        XCTAssertTrue(issue.label.contains("Run 2"), issue.label)
+        XCTAssertFalse(app.buttons["issue-2"].exists)
+        shoot("issues-list")
+
+        // Tapped, it picks that layer out, with the arrow.
+        issue.tap()
+        XCTAssertTrue(issue.waitForNonExistence(timeout: 5), "the list stayed open")
+        XCTAssertEqual(picked, "Run 2")
+        XCTAssertTrue(app.buttons["Select"].isSelected)
+        XCTAssertTrue(short.isSelected)
+        XCTAssertFalse(sound.isSelected)
+        shoot("issues-picked")
+
+        // Hidden, it isn't sewn: nothing's left to say.
+        app.buttons["Hide Run 2"].tap()
+        XCTAssertTrue(sign.waitForNonExistence(timeout: 5), "still a sign of issues, with the layer hidden")
+        XCTAssertEqual(short.value as? String ?? "", "")
+    }
+
     func testALayersEyeHidesItAndItsLockKeepsItWhereItIs() {
         startDesign()
         app.buttons["Layers"].tap()

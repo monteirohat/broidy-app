@@ -34,6 +34,11 @@ Version 1.0.0, for iPadOS 18 or later, in English and Brazilian Portuguese.
   line; and what the design is previewed on: a cloth
   of any color, plain or in one of seventeen fabrics (a T-shirt's knit,
   denim, a towel), which change nothing that's sewn.
+- **Check**: what's likely to go wrong when it's sewn (a design bigger than
+  its hoop, stitches too long or too short, thread piled up, a satin too
+  narrow, letters too small) is found as you draw: a warning sign in the
+  layers panel opens the list, the layer each is about has the sign too,
+  and tapping one in the list picks that layer out.
 - **Export**: machine files (DST, EXP, PES, JEF, VP3), a picture (PNG, on
   the fabric it's previewed on), and an SVG that holds the whole design,
   which Broidy opens again.

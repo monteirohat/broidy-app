@@ -1,6 +1,26 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ mm of its thread is sewn across the open, where nothing sewn after covers it.": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ mm da linha passam a descoberto, onde nada bordado depois a cobre."
+          }
+        }
+      }
+    },
+    "%@ mm of thread over one square millimetre (a layer of satin is about 5): stitching that thick is stiff and breaks needles. Open the spacing, or keep objects from lying on each other there.": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ mm de linha em um milímetro quadrado (uma camada de cetim tem cerca de 5): um bordado tão grosso fica duro e quebra agulhas. Aumente o espaçamento, ou evite objetos uns sobre os outros ali."
+          }
+        }
+      }
+    },
     "%@ · runs on your computer": {
       "localizations": {
         "pt-BR": {
@@ -111,6 +131,16 @@
         }
       }
     },
+    "%lld needle holes in a row in all but the same place: the cloth is cut there, and the thread knots.": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld furos de agulha seguidos quase no mesmo lugar: o tecido é cortado ali, e a linha embola."
+          }
+        }
+      }
+    },
     "%lld stitches": {
       "localizations": {
         "pt-BR": {
@@ -131,12 +161,72 @@
         }
       }
     },
+    "%lld stitches one after another that average %@ mm: so little thread moves with each that it frays at the needle and breaks.": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld pontos seguidos com média de %2$@ mm: passa tão pouca linha em cada um que ela desfia na agulha e arrebenta."
+          }
+        }
+      }
+    },
+    "%lld threads: more than a machine's file can name.": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld linhas: mais do que o arquivo da máquina consegue guardar."
+          }
+        }
+      }
+    },
+    "A motif %@ mm across: too small for its figure to be made out.": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um motivo de %@ mm: pequeno demais para se reconhecer a figura."
+          }
+        }
+      }
+    },
+    "A piece of thread %@ mm long between two cuts: it may pull out, and a trimmer can miss it.": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um pedaço de linha de %@ mm entre dois cortes: pode soltar, e o cortador pode não pegá-lo."
+          }
+        }
+      }
+    },
     "A setting of the design: its sizes are shown in this unit.": {
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
             "value": "Um ajuste do bordado: as medidas dele aparecem nesta unidade."
+          }
+        }
+      }
+    },
+    "A sliver of cloth %@ mm wide shows between this fill and one sewn before it. Let them overlap a little.": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uma fresta de tecido de %@ mm aparece entre este preenchimento e um bordado antes dele. Deixe que se sobreponham um pouco."
+          }
+        }
+      }
+    },
+    "A stitch %@ mm long: more than a machine sews as one. Shorten the stitch length.": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um ponto de %@ mm: mais do que a máquina faz de uma vez. Diminua o comprimento do ponto."
           }
         }
       }
@@ -297,6 +387,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Todas"
+          }
+        }
+      }
+    },
+    "All of it is under fills sewn after it: none of it shows.": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Está todo debaixo de preenchimentos bordados depois dele: nada dele aparece."
           }
         }
       }
@@ -577,6 +677,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bernina EXP"
+          }
+        }
+      }
+    },
+    "Bigger than the hoop": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maior que o bastidor"
           }
         }
       }
@@ -1014,6 +1124,16 @@
         }
       }
     },
+    "Completely covered": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Totalmente coberto"
+          }
+        }
+      }
+    },
     "Connect": {
       "localizations": {
         "pt-BR": {
@@ -1434,6 +1554,16 @@
         }
       }
     },
+    "Error": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erro"
+          }
+        }
+      }
+    },
     "Even": {
       "localizations": {
         "pt-BR": {
@@ -1770,12 +1900,32 @@
         }
       }
     },
+    "Found in %lld places; this is the worst.": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encontrado em %lld lugares; este é o pior."
+          }
+        }
+      }
+    },
     "From your photo library": {
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
             "value": "Da sua biblioteca de fotos"
+          }
+        }
+      }
+    },
+    "Gap between fills": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fresta entre preenchimentos"
           }
         }
       }
@@ -1808,6 +1958,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Grade"
+          }
+        }
+      }
+    },
+    "Has issues": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Com problemas"
           }
         }
       }
@@ -2002,6 +2162,16 @@
         }
       }
     },
+    "Issues": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Problemas"
+          }
+        }
+      }
+    },
     "It isn't a picture or an SVG drawing, or there's nothing in it to sew.": {
       "localizations": {
         "pt-BR": {
@@ -2022,12 +2192,32 @@
         }
       }
     },
+    "It's only %@ mm wide: satin along it would sew cleaner.": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tem só %@ mm de largura: um cetim ao longo dele ficaria mais limpo."
+          }
+        }
+      }
+    },
     "Italic": {
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
             "value": "Itálico"
+          }
+        }
+      }
+    },
+    "Its capitals are %@ mm tall: under 4 mm, letters don't read once they're sewn.": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As maiúsculas têm %@ mm de altura: abaixo de 4 mm, as letras não ficam legíveis depois de bordadas."
           }
         }
       }
@@ -2168,6 +2358,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Letras"
+          }
+        }
+      }
+    },
+    "Lettering too small": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letras pequenas demais"
           }
         }
       }
@@ -2352,6 +2552,16 @@
         }
       }
     },
+    "Motif too small": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Motivo pequeno demais"
+          }
+        }
+      }
+    },
     "My shapes": {
       "localizations": {
         "pt-BR": {
@@ -2368,6 +2578,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nome"
+          }
+        }
+      }
+    },
+    "Narrow for a fill": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estreito para preenchimento"
           }
         }
       }
@@ -2402,6 +2622,16 @@
         }
       },
       "extractionState": "manual"
+    },
+    "Needle holes bunched": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Furos de agulha amontoados"
+          }
+        }
+      }
     },
     "Needle points": {
       "localizations": {
@@ -2513,6 +2743,16 @@
         }
       }
     },
+    "No issues": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nenhum problema"
+          }
+        }
+      }
+    },
     "No shape found": {
       "localizations": {
         "pt-BR": {
@@ -2559,6 +2799,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nenhum"
+          }
+        }
+      }
+    },
+    "Note": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nota"
           }
         }
       }
@@ -2639,6 +2889,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Uma só linha em fileiras ao longo da foto: larga onde a foto é escura, um traço único onde é clara. Redimensione-a ou altere estes ajustes, e ela é bordada de novo."
+          }
+        }
+      }
+    },
+    "Only %@ mm across: too small to hold a row of stitches. Make it bigger, or use a running stitch.": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Só %@ mm de tamanho: pequeno demais para uma fileira de pontos. Aumente, ou use um ponto corrido."
           }
         }
       }
@@ -2750,6 +3010,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Passadas"
+          }
+        }
+      }
+    },
+    "Past the hoop's edge": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passa da borda do bastidor"
           }
         }
       }
@@ -3357,6 +3627,26 @@
         }
       }
     },
+    "Satin too narrow": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cetim estreito demais"
+          }
+        }
+      }
+    },
+    "Satin too wide": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cetim largo demais"
+          }
+        }
+      }
+    },
     "Saturn": {
       "localizations": {
         "pt-BR": {
@@ -3757,6 +4047,16 @@
         }
       }
     },
+    "Stitch too long": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ponto longo demais"
+          }
+        }
+      }
+    },
     "Stitched": {
       "localizations": {
         "pt-BR": {
@@ -3783,6 +4083,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Os pontos encurtam nas curvas, com um em cada canto. Cada passada passa pelos mesmos furos."
+          }
+        }
+      }
+    },
+    "Stitches too short": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pontos curtos demais"
+          }
+        }
+      }
+    },
+    "Stitches too short for a machine to keep: %lld of them, the shortest %@ mm. A machine that drops short stitches drops them.": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pontos curtos demais para a máquina manter: %1$lld deles, o menor com %2$@ mm. Uma máquina que descarta pontos curtos os descarta."
           }
         }
       }
@@ -3978,6 +4298,26 @@
         }
       }
     },
+    "The design fits the hoop, but reaches past its edge where it is. Move it towards the middle.": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O bordado cabe no bastidor, mas passa da borda onde está. Mova-o para o meio."
+          }
+        }
+      }
+    },
+    "The design is %@ × %@ mm, and its hoop sews %@ × %@ mm.": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O bordado tem %1$@ × %2$@ mm, e o bastidor borda %3$@ × %4$@ mm."
+          }
+        }
+      }
+    },
     "The line picked is repeated over the shapes picked with it, in rows of running stitch.": {
       "localizations": {
         "pt-BR": {
@@ -3994,6 +4334,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "O visual do bordado japonês feito à mão, preparado para a máquina: o padrão é bordado ao longo das suas linhas em ponto corrido, num fio só onde as linhas se encontram."
+          }
+        }
+      }
+    },
+    "The whole design": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O bordado inteiro"
           }
         }
       }
@@ -4058,6 +4408,26 @@
         }
       }
     },
+    "This satin is only %@ mm wide: too narrow to sew smooth. A running stitch does better.": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este cetim tem só %@ mm de largura: estreito demais para ficar liso. Um ponto corrido fica melhor."
+          }
+        }
+      }
+    },
+    "This satin is up to %@ mm wide: stitches that long get loose and snag. Split them, or use a fill.": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este cetim chega a %@ mm de largura: pontos tão longos ficam frouxos e enroscam. Divida-os, ou use um preenchimento."
+          }
+        }
+      }
+    },
     "Thread": {
       "localizations": {
         "pt-BR": {
@@ -4084,6 +4454,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cor da linha"
+          }
+        }
+      }
+    },
+    "Thread piles up": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Linha acumulada"
+          }
+        }
+      }
+    },
+    "Thread shows on top": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Linha aparente por cima"
+          }
+        }
+      }
+    },
+    "Thread too short to hold": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Linha curta demais para firmar"
           }
         }
       }
@@ -4128,6 +4528,16 @@
         }
       }
     },
+    "Tiny stitches in a row": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pontos minúsculos em sequência"
+          }
+        }
+      }
+    },
     "To use a drawing of your own: draw a small line, select it with this shape, and tap Use as Motif.": {
       "localizations": {
         "pt-BR": {
@@ -4144,6 +4554,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tolerância"
+          }
+        }
+      }
+    },
+    "Too many threads": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Linhas demais"
+          }
+        }
+      }
+    },
+    "Too small to fill": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pequeno demais para preencher"
           }
         }
       }
@@ -4354,6 +4784,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Versão"
+          }
+        }
+      }
+    },
+    "Warning": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aviso"
           }
         }
       }

@@ -87,12 +87,18 @@ pub struct ExportObject {
 /// thread is cut; between one object and the next in its thread, it does
 /// what's said of the first ([`AfterSewn`]).
 fn plan_of(name: &str, objects: &[ExportObject]) -> StitchPlan {
+    plan_with(name, objects, &|index| ObjectId(index as u64 + 1))
+}
+
+/// [`plan_of`], with what each object (by where it comes among them) is
+/// called in it.
+pub(crate) fn plan_with(name: &str, objects: &[ExportObject], id: &dyn Fn(usize) -> ObjectId) -> StitchPlan {
     let mut blocks: Vec<ColorBlock> = Vec::new();
     // What the object before said of the thread after it.
     let mut after: Option<AfterSewn> = None;
     for (index, object) in objects.iter().enumerate() {
         let points = places_in(&object.sewn.points);
-        let whose = |start: usize| Span { start, object: ObjectId(index as u64 + 1), layer: Layer::Top };
+        let whose = |start: usize| Span { start, object: id(index), layer: Layer::Top };
         let mut at = 0;
         let mut first = true;
         for piece in &object.sewn.pieces {

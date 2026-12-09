@@ -587,7 +587,9 @@ struct StitchObject: Identifiable, Equatable {
 final class DesignModel: Identifiable {
     let id: UUID
     private(set) var name: String
-    private(set) var hoop: Hoop
+    private(set) var hoop: Hoop {
+        didSet { checkSoon() }
+    }
     /// The unit its sizes are shown in.
     private(set) var unit: LengthUnit
     /// The grid ruled on its cloth.
@@ -610,7 +612,13 @@ final class DesignModel: Identifiable {
     @ObservationIgnored var onEdit: ((DesignModel) -> Void)?
 
     /// What's in the design, in the order it's sewn.
-    private(set) var objects: [StitchObject] = []
+    private(set) var objects: [StitchObject] = [] {
+        didSet { checkSoon() }
+    }
+    /// What's likely to go wrong when it's sewn, the most serious first:
+    /// found a moment after each change to it (see `checkSoon`).
+    private(set) var issues: [Issue] = []
+    @ObservationIgnored private var checking: Task<Void, Never>?
     private var past: [[StitchObject]] = []
     private var future: [[StitchObject]] = []
     /// What the design was, and how far what's picked was turned, when the
@@ -777,6 +785,43 @@ final class DesignModel: Identifiable {
         self.notes = notes
         self.edited = edited
         self.objects = objects
+        checkSoon()
+    }
+
+    /// Looks the design over for what's likely to go wrong when it's
+    /// sewn, once it's been left alone a moment: not at each step of a
+    /// change that's still being made. What's hidden isn't sewn, and
+    /// isn't looked at.
+    private func checkSoon() {
+        checking?.cancel()
+        checking = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(300))
+            guard !Task.isCancelled, let self else { return }
+            let sewn = objects.filter { !$0.hidden && $0.stitches.count >= 2 }
+            guard !sewn.isEmpty else {
+                issues = []
+                return
+            }
+            let found = await IssueCheck.found(name: name, hoop: hoop, objects: sewn.map(Stitcher.exported))
+            guard !Task.isCancelled else { return }
+            let ids = sewn.map(\.id)
+            issues = found.enumerated().map { index, issue in
+                Issue(
+                    id: index, level: issue.level, kind: issue.kind,
+                    object: issue.object.flatMap { ids.indices.contains(Int($0)) ? ids[Int($0)] : nil },
+                    values: issue.values, places: Int(issue.places)
+                )
+            }
+        }
+    }
+
+    /// Picks out the object an issue is about, with the arrow that
+    /// picks: there to be looked at and changed. (Nothing, of an issue
+    /// that's about the design as a whole.)
+    func show(_ issue: Issue) {
+        guard let id = issue.object, objects.contains(where: { $0.id == id }) else { return }
+        tool = .select
+        select(id)
     }
 
     /// It's changed: now is when it last was, and whoever keeps it is told.
