@@ -15,8 +15,8 @@ Version 1.0.0, for iPadOS 18 or later, in English and Brazilian Portuguese.
 - **Draw**: running and satin stitches with the pen (a satin's width can
   follow its pressure), straight lines, satin columns, areas to fill, paths
   placed point by point, a brush, and an eraser with scissors behind it.
-- **Add**: shapes from a gallery of over a hundred, or your own from an SVG
-  or a picture; text in seventeen lettering fonts; a photo, sewn by its light
+- **Add**: shapes from a gallery of over a hundred, more downloaded from the
+  catalog kept online, or your own from an SVG or a picture; text in seventeen lettering fonts; a photo, sewn by its light
   and dark; a border round anything already there.
 - **Sew it as**: any of twelve kinds of stitch, each with its settings:
   along a line (run, satin, blanket, manual) or over an area (fill, contour,

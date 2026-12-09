@@ -111,14 +111,17 @@ struct ShapePicker: View {
 }
 
 /// Every shape there is, on a page of its own: the person's own first,
-/// then the ready ones, one group after another, each shape a tile to tap.
-/// The plus at its top adds shapes from a file: a drawing (SVG) or a
-/// picture, each thing in it that stands apart a shape.
+/// then the ones downloaded, then the ready ones, one group after another,
+/// each shape a tile to tap. The plus at its top adds shapes from a file:
+/// a drawing (SVG) or a picture, each thing in it that stands apart a
+/// shape. The button beside it opens the catalog of shapes, to download
+/// more.
 struct ShapeGallery: View {
     let settings: AppSettings
     let onChoose: (ShapeItem) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var choosingFile = false
+    @State private var showingCatalog = false
     @State private var reading = false
     @State private var foundNothing = false
 
@@ -133,6 +136,18 @@ struct ShapeGallery: View {
                                     .contextMenu {
                                         Button("Delete", systemImage: "trash", role: .destructive) {
                                             settings.remove(shape.id)
+                                        }
+                                    }
+                            }
+                        }
+                    }
+                    if !settings.downloadedShapes.isEmpty {
+                        group("Downloaded") {
+                            ForEach(settings.downloadedShapes) { shape in
+                                tile(shape.item)
+                                    .contextMenu {
+                                        Button("Delete", systemImage: "trash", role: .destructive) {
+                                            settings.removeDownloaded(shape.id)
                                         }
                                     }
                             }
@@ -156,6 +171,17 @@ struct ShapeGallery: View {
                     Button("Cancel") { dismiss() }
                 }
                 ToolbarItem(placement: .primaryAction) {
+                    // More shapes, from the catalog: beside the plus.
+                    Button {
+                        showingCatalog = true
+                    } label: {
+                        Image(systemName: "arrow.down.circle")
+                    }
+                    .accessibilityLabel("Get shapes")
+                    .accessibilityIdentifier("shape-catalog")
+                    .help("Get shapes")
+                }
+                ToolbarItem(placement: .primaryAction) {
                     if reading {
                         ProgressView()
                     } else {
@@ -173,6 +199,9 @@ struct ShapeGallery: View {
                 if case let .success(files) = result {
                     add(files)
                 }
+            }
+            .fullScreenCover(isPresented: $showingCatalog) {
+                ShapeCatalogView(settings: settings)
             }
             .alert("No shape found", isPresented: $foundNothing) {
                 Button("OK", role: .cancel) {}

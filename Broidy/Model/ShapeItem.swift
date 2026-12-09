@@ -87,10 +87,15 @@ enum ShapeCatalog {
     /// all.
     static let usual: [ShapeItem] = ReadyShape.usual.map(\.item)
 
-    /// The shape that goes by `id`: a ready one, or one of `own`.
-    static func item(_ id: String, own: [OwnShape]) -> ShapeItem? {
-        own.first { $0.id == id }?.item ?? ready.first { $0.id == id }
+    /// The shape that goes by `id`: a ready one, one of `own`, or one
+    /// `downloaded`.
+    static func item(_ id: String, own: [OwnShape], downloaded: [DownloadedShape] = []) -> ShapeItem? {
+        own.first { $0.id == id }?.item ?? downloaded.first { $0.id == id }?.item ?? ready.first { $0.id == id }
     }
+
+    /// The ids of the ready shapes: the ones the app has without
+    /// downloading them.
+    static let readyIds = Set(ready.map(\.id))
 }
 
 /// A shape the person added, from a file of theirs.

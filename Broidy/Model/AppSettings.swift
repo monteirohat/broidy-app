@@ -117,6 +117,11 @@ final class AppSettings {
         didSet { defaults.set(ownShapes.map(\.kept), forKey: "ownShapes") }
     }
 
+    /// The shapes downloaded from the catalog, the latest first.
+    private(set) var downloadedShapes: [DownloadedShape] {
+        didSet { defaults.set(downloadedShapes.map(\.kept), forKey: "downloadedShapes") }
+    }
+
     /// How many of them are kept: a row of the shapes' popover.
     private static let recentShapesKept = 4
 
@@ -136,6 +141,20 @@ final class AppSettings {
         recentShapes.removeAll { $0 == shape }
     }
 
+    /// A shape of the catalog to keep, downloaded. (Once: again, it's
+    /// what it is now.)
+    func download(_ shape: DownloadedShape) {
+        downloadedShapes.removeAll { $0.id == shape.id }
+        downloadedShapes.insert(shape, at: 0)
+    }
+
+    /// A shape downloaded isn't wanted any more: it's there to download
+    /// again.
+    func removeDownloaded(_ shape: DownloadedShape.ID) {
+        downloadedShapes.removeAll { $0.id == shape }
+        recentShapes.removeAll { $0 == shape }
+    }
+
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         showsRulers = defaults.bool(forKey: "rulers")
@@ -148,6 +167,7 @@ final class AppSettings {
         recentShapes = defaults.stringArray(forKey: "recentShapes") ?? []
         exportFormats = defaults.stringArray(forKey: "exportFormats") ?? [ExportFormat.dst.rawValue]
         ownShapes = (defaults.array(forKey: "ownShapes") ?? []).compactMap(OwnShape.init(kept:))
+        downloadedShapes = (defaults.array(forKey: "downloadedShapes") ?? []).compactMap(DownloadedShape.init(kept:))
         unit = defaults.string(forKey: "unit").flatMap(LengthUnit.init) ?? .local
         appearance = defaults.string(forKey: "appearance").flatMap(Appearance.init) ?? .system
         if defaults.object(forKey: "fingerDraws") != nil {

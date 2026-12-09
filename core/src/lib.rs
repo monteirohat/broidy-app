@@ -5,6 +5,7 @@
 //! bytes are copied across in one piece.
 
 mod border;
+mod catalog;
 mod curve;
 mod erase;
 mod export;
@@ -19,6 +20,7 @@ mod text;
 mod weave;
 
 pub use border::{border_lines, border_lines_round, border_thread};
+pub use catalog::{CatalogGroupRead, CatalogShapeRead, ShapeCatalogRead, catalog_title, shape_catalog};
 pub use erase::{AreaErased, AreaPiece, LineErased, erase_area, erase_line};
 pub use export::{AfterSewn, ExportObject, export_machine, export_svg, run_to_next};
 pub use issues::{DesignIssue, IssueKind, IssueLevel, design_issues};
@@ -3006,5 +3008,22 @@ mod tests {
 
         // Nothing drawn: nothing to say.
         assert_eq!(design_issues("None".into(), 130.0, 180.0, Vec::new()), vec![]);
+    }
+
+    #[test]
+    fn the_catalog_of_shapes_is_read_from_the_repository() {
+        // The catalog as the app downloads it: in the engine's repository,
+        // beside this one.
+        let index = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../broidy/shapes/index.json");
+        let read = shape_catalog(std::fs::read(index).expect("no catalog beside the app")).expect("the catalog isn't read");
+        assert!(read.shapes.len() >= 129, "{} shapes", read.shapes.len());
+        assert_eq!(read.groups[0].id, "basic");
+        let whale = read.shapes.iter().find(|shape| shape.id == "whale").expect("no whale");
+        assert_eq!(whale.group, "animals");
+        assert_eq!(catalog_title(whale.titles.clone(), "pt-BR".into()), "Baleia");
+        assert_eq!(catalog_title(whale.titles.clone(), "de".into()), "Whale");
+        assert!(whale.outline.split(' ').count() > 20);
+        // What isn't a catalog is none.
+        assert!(shape_catalog(b"<html>".to_vec()).is_none());
     }
 }

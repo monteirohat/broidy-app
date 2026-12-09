@@ -401,6 +401,16 @@
         }
       }
     },
+    "All shapes": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todas"
+          }
+        }
+      }
+    },
     "An agent on your computer draws in your designs while you watch.": {
       "localizations": {
         "pt-BR": {
@@ -954,6 +964,16 @@
         }
       }
     },
+    "Check the connection and try again.": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verifique a conexão e tente de novo."
+          }
+        }
+      }
+    },
     "Cherry": {
       "localizations": {
         "pt-BR": {
@@ -1214,6 +1234,16 @@
         }
       }
     },
+    "Couldn't load the shapes": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível carregar as formas"
+          }
+        }
+      }
+    },
     "Couldn't start: %@": {
       "localizations": {
         "pt-BR": {
@@ -1440,6 +1470,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Duplo"
+          }
+        }
+      }
+    },
+    "Download": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baixar"
+          }
+        }
+      }
+    },
+    "Downloaded": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baixada"
+          }
+        }
+      }
+    },
+    "Downloads it to the gallery": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baixa para a galeria"
           }
         }
       }
@@ -1930,6 +1990,16 @@
         }
       }
     },
+    "Get shapes": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baixar formas"
+          }
+        }
+      }
+    },
     "Gray": {
       "localizations": {
         "pt-BR": {
@@ -2138,6 +2208,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Imagem"
+          }
+        }
+      }
+    },
+    "In the app": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No app"
           }
         }
       }
@@ -2408,6 +2488,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Linha"
+          }
+        }
+      }
+    },
+    "Loading shapes…": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carregando formas…"
           }
         }
       }
@@ -2683,6 +2773,16 @@
         }
       }
     },
+    "New shapes": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Novas"
+          }
+        }
+      }
+    },
     "Next color": {
       "localizations": {
         "pt-BR": {
@@ -2753,7 +2853,27 @@
         }
       }
     },
+    "No new shapes": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nenhuma forma nova"
+          }
+        }
+      }
+    },
     "No shape found": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nenhuma forma encontrada"
+          }
+        }
+      }
+    },
+    "No shapes found": {
       "localizations": {
         "pt-BR": {
           "stringUnit": {
@@ -3707,6 +3827,16 @@
         }
       }
     },
+    "Search shapes": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar formas"
+          }
+        }
+      }
+    },
     "Select": {
       "localizations": {
         "pt-BR": {
@@ -3793,6 +3923,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pontos curtos"
+          }
+        }
+      }
+    },
+    "Show": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar"
           }
         }
       }
@@ -4288,6 +4428,16 @@
         }
       }
     },
+    "The app has every shape there is.": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O app já tem todas as formas."
+          }
+        }
+      }
+    },
     "The design couldn't be exported.": {
       "localizations": {
         "pt-BR": {
@@ -4664,6 +4814,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Triplo"
+          }
+        }
+      }
+    },
+    "Try again": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tentar de novo"
+          }
+        }
+      }
+    },
+    "Try another word.": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tente outra palavra."
           }
         }
       }

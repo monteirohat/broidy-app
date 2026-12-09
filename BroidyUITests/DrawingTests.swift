@@ -15,7 +15,7 @@ final class DrawingTests: XCTestCase {
         // (And no shapes added lately, nor any of the person's own.)
         app.launchArguments = [
             "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-unit", "mm", "-recentShapes", "()", "-ownShapes", "()",
-            "-rulers", "NO", "-recentThreads", "()", "-threadChart", "Basic", "-ownThreads", "()",
+            "-downloadedShapes", "()", "-rulers", "NO", "-recentThreads", "()", "-threadChart", "Basic", "-ownThreads", "()",
             // (And exporting as it does to begin with: a DST.)
             "-exportFormats", "(dst)",
             // (And none of the designs the last run left behind.)
@@ -1940,6 +1940,131 @@ final class DrawingTests: XCTestCase {
             app.buttons["Delete"].tap()
             sewn = stitchCount
         }
+    }
+
+    /// A catalog of shapes as the repository's is, for the app to read
+    /// instead: a whale (which the app has), a crown and a tent (which it
+    /// hasn't), the tent in a group the app doesn't know.
+    private static let catalog = """
+        {"version": 1,
+         "groups": [{"id": "animals", "title": {"en": "Animals", "pt-BR": "Animais"}},
+                    {"id": "objects", "title": {"en": "Objects", "pt-BR": "Objetos"}},
+                    {"id": "camping", "title": {"en": "Camping", "pt-BR": "Acampamento"}}],
+         "shapes": [
+          {"id": "whale", "file": "animals/whale.svg", "group": "animals", "title": {"en": "Whale", "pt-BR": "Baleia"},
+           "outline": "-5000,-3000 5000,-3000 5000,3000 -5000,3000"},
+          {"id": "crown", "file": "objects/crown.svg", "group": "objects", "title": {"en": "Crown", "pt-BR": "Coroa"},
+           "outline": "-5000,-5000 -2500,0 0,-5000 2500,0 5000,-5000 5000,5000 -5000,5000"},
+          {"id": "tent", "file": "camping/tent.svg", "group": "camping", "title": {"en": "Tent", "pt-BR": "Barraca"},
+           "outline": "0,-5000 5000,5000 -5000,5000"}]}
+        """
+
+    func testShapesNotInTheAppAreDownloadedFromTheCatalogIntoTheGallery() {
+        app.terminate()
+        // (In base64: an argument loses its quotes on the way to the app.)
+        app.launchArguments += ["-shapeCatalog", Data(Self.catalog.utf8).base64EncodedString()]
+        app.launch()
+        startDesign()
+        let shapes = app.buttons["Shapes"]
+        func gallery() {
+            shapes.tap()
+            let more = app.buttons["more-shapes"]
+            XCTAssertTrue(more.waitForExistence(timeout: 5))
+            more.tap()
+            XCTAssertTrue(app.navigationBars["Shapes"].waitForExistence(timeout: 5))
+        }
+
+        // Beside the plus, in the gallery's corner.
+        gallery()
+        let get = app.buttons["shape-catalog"]
+        let plus = app.buttons["Add a shape"]
+        XCTAssertTrue(get.waitForExistence(timeout: 5))
+        XCTAssertEqual(get.frame.midY, plus.frame.midY, accuracy: 2)
+        XCTAssertLessThan(abs(get.frame.midX - plus.frame.midX), 70)
+        XCTAssertFalse(app.staticTexts["Downloaded"].exists)
+
+        // On the whole screen: the new ones first, the one the app has
+        // not among them.
+        get.tap()
+        XCTAssertTrue(app.navigationBars["Get shapes"].waitForExistence(timeout: 5))
+        let (crown, tent, whale) = (app.buttons["catalog-crown"], app.buttons["catalog-tent"], app.buttons["catalog-whale"])
+        XCTAssertTrue(crown.waitForExistence(timeout: 5), "the crown isn't in the catalog")
+        XCTAssertEqual(crown.label, "Crown")
+        XCTAssertEqual(crown.value as? String ?? "", "")
+        XCTAssertTrue(tent.exists)
+        XCTAssertTrue(app.staticTexts["Camping"].exists, "a group the app doesn't know isn't shown")
+        XCTAssertFalse(whale.exists)
+        let window = app.windows.firstMatch.frame
+        XCTAssertGreaterThan(app.navigationBars["Get shapes"].frame.width, 0.9 * window.width, "not on the whole screen")
+        shoot("catalog-new")
+        // All of them: the whale is in the app.
+        app.buttons["All shapes"].tap()
+        XCTAssertTrue(whale.waitForExistence(timeout: 5))
+        XCTAssertEqual(whale.value as? String, "In the app")
+        // Searched for.
+        let search = app.searchFields.firstMatch
+        search.tap()
+        search.typeText("ten")
+        XCTAssertTrue(crown.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(tent.exists)
+        search.buttons["Clear text"].tap()
+        XCTAssertTrue(crown.waitForExistence(timeout: 5))
+
+        // Tapped, it's downloaded.
+        crown.tap()
+        XCTAssertEqual(crown.value as? String, "Downloaded")
+        shoot("catalog-downloaded")
+        app.buttons["catalog-done"].tap()
+        XCTAssertTrue(app.navigationBars["Get shapes"].waitForNonExistence(timeout: 5))
+
+        // In the gallery among the ones downloaded, and added like any
+        // other shape.
+        XCTAssertTrue(app.staticTexts["Downloaded"].waitForExistence(timeout: 5))
+        let got = inGallery("crown")
+        XCTAssertEqual(got.label, "Crown")
+        XCTAssertLessThan(got.frame.maxY, inGallery("circle").frame.minY)
+        shoot("gallery-downloaded")
+        got.tap()
+        XCTAssertTrue(app.navigationBars["Shapes"].waitForNonExistence(timeout: 5))
+        XCTAssertEqual(picked, "Fill 1")
+        XCTAssertGreaterThan(stitchCount, 300)
+        // And among the ones added lately.
+        shapes.tap()
+        XCTAssertTrue(app.buttons["recent-crown"].waitForExistence(timeout: 5))
+        app.buttons["more-shapes"].tap()
+        XCTAssertTrue(app.navigationBars["Shapes"].waitForExistence(timeout: 5))
+        app.buttons["Cancel"].tap()
+
+        // Kept from one launch to the next; and, deleted, gone from the
+        // gallery.
+        app.terminate()
+        if let flag = app.launchArguments.firstIndex(of: "-downloadedShapes") {
+            app.launchArguments.removeSubrange(flag...(flag + 1))
+        }
+        app.launch()
+        startDesign()
+        gallery()
+        XCTAssertTrue(inGallery("crown").waitForExistence(timeout: 5))
+        inGallery("crown").press(forDuration: 1)
+        app.buttons["Delete"].tap()
+        XCTAssertTrue(inGallery("crown").waitForNonExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["Downloaded"].exists)
+        app.buttons["Cancel"].tap()
+
+        // Where it can't be got, it says so, and offers to try again.
+        app.terminate()
+        if let flag = app.launchArguments.firstIndex(of: "-shapeCatalog") {
+            app.launchArguments[flag + 1] = Data("<html>not a catalog</html>".utf8).base64EncodedString()
+        }
+        app.launch()
+        startDesign()
+        gallery()
+        app.buttons["shape-catalog"].tap()
+        XCTAssertTrue(app.staticTexts["Couldn't load the shapes"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["catalog-retry"].exists)
+        shoot("catalog-failed")
+        app.buttons["catalog-done"].tap()
+        XCTAssertTrue(app.navigationBars["Get shapes"].waitForNonExistence(timeout: 5))
     }
 
     func testTheGalleryHasShapesFromSheetsAndOnesOfThePersonsOwn() {

@@ -138,7 +138,9 @@ struct ToolPalette: View {
             .help("Shapes")
             .popover(isPresented: $choosingShape, arrowEdge: .leading) {
                 ShapePicker(
-                    recent: settings.recentShapes.compactMap { ShapeCatalog.item($0, own: settings.ownShapes) }
+                    recent: settings.recentShapes.compactMap {
+                        ShapeCatalog.item($0, own: settings.ownShapes, downloaded: settings.downloadedShapes)
+                    }
                 ) { add($0) } onGallery: { showingGallery = true }
             }
             tool(.type, "Type", name: "Type") {
