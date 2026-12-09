@@ -304,7 +304,7 @@ final class StitchCanvasView: UIView, UIGestureRecognizerDelegate {
     private let aimPointsLayer = CAShapeLayer()
     private let aimDragLayer = CAShapeLayer()
     private let aimLabel = CATextLayer()
-    /// The line's colour: ZigZag's, for the line a fill's rows follow.
+    /// The colour of the line a fill's rows follow.
     private static let aimColor = UIColor(red: 1, green: 200 / 255, blue: 60 / 255, alpha: 1)
     /// How far a touch moves before it's a drag across the fill, points.
     private static let leastAim: CGFloat = 8

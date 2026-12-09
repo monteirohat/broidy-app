@@ -221,7 +221,7 @@ final class DrawingTests: XCTestCase {
         XCTAssertTrue(hoop("3.9 × 3.9 in").waitForExistence(timeout: 5))
     }
 
-    func testTheHoopsOfferedAreTheOnesZigZagOffers() {
+    func testTheStandardHoopsAreOffered() {
         app.buttons["new-design-bar"].tap()
         let sizes = [
             "20 × 60 mm", "70 × 70 mm", "100 × 100 mm", "110 × 110 mm", "130 × 180 mm",
@@ -1110,7 +1110,7 @@ final class DrawingTests: XCTestCase {
         let run = stitchCount
         stitches.tap()
         XCTAssertTrue(app.staticTexts["Stitch"].waitForExistence(timeout: 5), "the button opens no panel")
-        // Down the right side of the screen, with the kinds ZigZag has.
+        // Down the right side of the screen, with the kinds there are.
         XCTAssertGreaterThan(app.staticTexts["Stitch"].frame.midX, app.windows.firstMatch.frame.midX)
         let kinds = [
             "Fill", "Satin", "Run", "Contour", "Blanket", "Appliqué",
@@ -1119,7 +1119,7 @@ final class DrawingTests: XCTestCase {
         for kind in kinds {
             XCTAssertTrue(app.buttons[kind].exists, "no \(kind)")
         }
-        // Four to a row, in ZigZag's order.
+        // Four to a row, in their order.
         XCTAssertEqual(app.buttons["Fill"].frame.midY, app.buttons["Contour"].frame.midY, accuracy: 1)
         XCTAssertLessThan(app.buttons["Satin"].frame.midX, app.buttons["Run"].frame.midX)
         XCTAssertLessThan(app.buttons["Contour"].frame.midY, app.buttons["Blanket"].frame.midY)
@@ -3801,7 +3801,7 @@ final class DrawingTests: XCTestCase {
         let files = app.buttons["export-files"]
 
         // The files machines read, a picture, and the drawing itself as
-        // ZigZag keeps one. A DST to begin with; with nothing drawn,
+        // a design is kept. A DST to begin with; with nothing drawn,
         // there's nothing to export.
         export.tap()
         XCTAssertTrue(app.navigationBars["Export"].waitForExistence(timeout: 5), "the export didn't open")
@@ -3809,7 +3809,7 @@ final class DrawingTests: XCTestCase {
             XCTAssertTrue(tile(format).exists, "no .\(format) to export as")
             XCTAssertEqual(tile(format).isSelected, format == "dst", format)
         }
-        XCTAssertTrue(tile("svg").label.contains("ZigZag"), tile("svg").label)
+        XCTAssertTrue(tile("svg").label.contains("Broidy design"), tile("svg").label)
         XCTAssertEqual(files.label, "Export 1 file")
         XCTAssertFalse(files.isEnabled)
         XCTAssertTrue(app.staticTexts["Nothing drawn yet."].exists)
@@ -4437,24 +4437,16 @@ final class DrawingTests: XCTestCase {
         // Which version this is: of the app, of the engine it sews with,
         // and of the system it's on.
         XCTAssertNotNil(row("about-version").range(of: #"Version.*\d+\.\d+.*\(\d+\)"#, options: .regularExpression), row("about-version"))
-        XCTAssertNotNil(row("about-engine").range(of: #"Engine.*ZigZag \d+\.\d+\.\d+ \([0-9a-f]{7}\)"#, options: .regularExpression), row("about-engine"))
+        XCTAssertNotNil(row("about-engine").range(of: #"Engine.*Broidy \d+\.\d+\.\d+ \([0-9a-f]{7}\+?\)"#, options: .regularExpression), row("about-engine"))
         XCTAssertNotNil(row("about-system").range(of: #"System.*\d+"#, options: .regularExpression), row("about-system"))
         XCTAssertTrue(app.staticTexts["Draw embroidery on an iPad."].exists)
         shoot("about")
         // Further down: where there's help, and whose work it's built on.
         app.collectionViews.firstMatch.swipeUp()
-        // Where there's help: ZigZag's guides, and the homes of the app and of its engine.
-        for (identifier, name) in [
-            ("about-getting-started", "Getting Started"), ("about-tools", "Tools Glossary"),
-            ("about-app-github", "Broidy on GitHub"), ("about-github", "ZigZag on GitHub"),
-        ] {
-            XCTAssertTrue(row(identifier).contains(name), "\(identifier) is \(row(identifier))")
-        }
-        // The app's own home above the engine's.
-        let homes = ["about-app-github", "about-github"].map { app.descendants(matching: .any)[$0].frame }
-        XCTAssertLessThan(homes[0].maxY, homes[1].minY + 1)
+        // Where there's help: the app's home.
+        XCTAssertTrue(row("about-app-github").contains("Broidy on GitHub"), row("about-app-github"))
         XCTAssertTrue(app.staticTexts["Acknowledgements"].exists || app.staticTexts["ACKNOWLEDGEMENTS"].exists)
-        for name in ["ZigZag", "Lettering fonts", "libembroidery"] {
+        for name in ["pyembroidery", "Respira", "libembroidery", "Lettering fonts"] {
             XCTAssertTrue(app.staticTexts[name].exists, "no word of \(name)")
         }
         shoot("about-thanks")

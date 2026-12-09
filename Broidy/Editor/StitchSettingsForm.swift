@@ -1,7 +1,7 @@
 import SwiftUI
 import BroidyCore
 
-/// What ZigZag sews where a setting is left to it, on its standard fabric:
+/// What the engine sews where a setting is left to it, on its standard fabric:
 /// what a setting shows until it's set.
 private enum Usual {
     static let runLength = 2.5
@@ -35,7 +35,7 @@ private enum Usual {
 }
 
 /// How the kind of stitch what's picked is sewn in is sewn, to set: the
-/// rows ZigZag has for it. Each change sews what's picked again.
+/// rows there are for it. Each change sews what's picked again.
 struct StitchSettingsForm: View {
     let model: DesignModel
     /// How what's picked is sewn now.

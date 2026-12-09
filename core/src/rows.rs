@@ -1,16 +1,10 @@
-//! The line a fill's rows follow, laid for it or bent by hand: an arc, a
-//! peak or a wave from side to side of the fill, the line turned as the
-//! fill's angle is, a point of it dragged.
-//!
-//! Adapted from ZigZag (`src/document/paths.rs`, `src/studio/path_edit.rs`;
-//! Apache-2.0, see THIRD-PARTY-NOTICES.md): what its Stitch panel's row
-//! icons and its Fill Angle tool do to an object of one of its documents,
-//! here for an outline on its own. So this file stays under the Apache
-//! License 2.0 (LICENSE-APACHE), not the MIT License the rest is under.
+//! A fill's direction line: the shapes one is laid in across a fill (an
+//! arc, a peak, a wave) for its rows to follow, a line gone round with the
+//! fill's angle, and a point of one dragged.
 
-use zigzag::bezier::{self, Anchor, SubPath};
-use zigzag::geom::{P, Polyline, cross};
-use zigzag::stitch::fill::{BEND_STEEPEST, parallel_rows};
+use crate::curve::{self, Knot};
+use broidy_engine::geom::Point;
+use std::f64::consts::PI;
 
 /// A shape a fill's direction line can be laid in, so that its rows run
 /// that way. Each is laid across the fill the way its rows run, from one
@@ -26,272 +20,224 @@ pub enum RowShape {
     Wave,
 }
 
-impl RowShape {
-    const ALL: [RowShape; 3] = [RowShape::Arc, RowShape::Peak, RowShape::Wave];
+/// How far down a peak's ends are from its point, of half its width.
+const PEAK_FALL: f64 = 0.5;
+/// How high a wave goes, of half its width.
+const WAVE_HEIGHT: f64 = 0.25;
+/// How much of a circle an arc is, degrees. Its ends lean a little under
+/// 60° from the way the rows run: rows follow a line no steeper and stay
+/// well apart.
+const ARC_DEGREES: f64 = 119.0;
+/// How near two lines' points and handles are, mm, for them to be one
+/// line: what a line kept as `f32`s and laid again is within.
+const SAME: f64 = 0.1;
+
+/// The room a shape is laid in: the middle of a fill, the way its rows
+/// run and the way up from them, and how far it is from the middle to
+/// either side.
+struct Room {
+    middle: Point,
+    along: Point,
+    up: Point,
+    half: f64,
 }
 
-/// How far a peak's halves lean from the way across (rise over run: about
-/// 27°).
-const PEAK_LEAN: f64 = 0.5;
-/// How high a wave rises and falls, of half the way across.
-const WAVE_RISE: f64 = 0.25;
-
-/// The way across `rings` at `angle` (radians), the way rows at that angle
-/// run (`u`), and square to it up the cloth (`up`; `flip`: down); half the
-/// way across (`w`), and the middle.
-#[derive(Clone, Copy)]
-struct Across {
-    u: P,
-    up: P,
-    w: f64,
-    mid: P,
-}
-
-fn across(rings: &[Polyline], angle: f64, flip: bool) -> Option<Across> {
-    let u = P::new(angle.cos(), angle.sin());
-    let up = if flip { u.perp() } else { -u.perp() };
-    let span = |d: P| {
-        rings
-            .iter()
-            .flatten()
-            .map(|q| q.dot(d))
-            .fold((f64::MAX, f64::MIN), |(lo, hi), v| (lo.min(v), hi.max(v)))
-    };
-    let ((x0, x1), (y0, y1)) = (span(u), span(up));
-    let w = (x1 - x0) / 2.0;
-    if !(w.is_finite() && w >= 1.0) {
-        return None;
-    }
-    let mid = u * ((x0 + x1) / 2.0) + up * ((y0 + y1) / 2.0);
-    Some(Across { u, up, w, mid })
-}
-
-/// The line of `shape` across `rings`: its middle point in the middle of
-/// them.
-pub fn row_line(rings: &[Polyline], angle: f64, shape: RowShape, flip: bool) -> Option<SubPath> {
-    let a = across(rings, angle, flip)?;
-    match shape {
-        RowShape::Arc => arc_line(rings, &a),
-        RowShape::Peak => Some(peak_line(&a)),
-        RowShape::Wave => Some(wave_line(&a)),
-    }
-}
-
-/// A point `x` along the way across and `y` up from the middle.
-fn at(a: &Across, x: f64, y: f64) -> P {
-    a.mid + a.u * x + a.up * y
-}
-
-/// Two straight halves, the middle point a corner at the top.
-fn peak_line(a: &Across) -> SubPath {
-    let fall = PEAK_LEAN * a.w;
-    SubPath {
-        anchors: vec![
-            Anchor::corner(at(a, -a.w, -fall)),
-            Anchor::corner(a.mid),
-            Anchor::corner(at(a, a.w, -fall)),
-        ],
-        closed: false,
-    }
-}
-
-/// One whole sine wave, up first: its ends, crest, middle and trough, each
-/// quarter one curve (the usual cubic for a quarter of a sine).
-fn wave_line(a: &Across) -> SubPath {
-    let (w, h) = (a.w, WAVE_RISE * a.w);
-    let lead = (0.5112 / std::f64::consts::PI * w, 0.5112 * h);
-    let level = (0.5 - 1.0581 / std::f64::consts::PI) * w;
-    let pt = |x: f64, y: f64| at(a, x, y);
-    let anchor = |x: f64, y: f64, h_in: (f64, f64), h_out: (f64, f64)| Anchor {
-        p: pt(x, y),
-        h_in: pt(x + h_in.0, y + h_in.1),
-        h_out: pt(x + h_out.0, y + h_out.1),
-    };
-    SubPath {
-        anchors: vec![
-            anchor(-w, 0.0, (0.0, 0.0), lead),
-            anchor(-w / 2.0, h, (-level, 0.0), (level, 0.0)),
-            anchor(0.0, 0.0, (-lead.0, lead.1), (lead.0, -lead.1)),
-            anchor(w / 2.0, -h, (-level, 0.0), (level, 0.0)),
-            anchor(w, 0.0, (-lead.0, -lead.1), (0.0, 0.0)),
-        ],
-        closed: false,
-    }
-}
-
-/// An arc of a circle, its middle point in the middle and its ends down
-/// from there. It bends as far as a fill's rows follow it as it's laid,
-/// up to half a circle, in whole degrees.
-fn arc_line(rings: &[Polyline], a: &Across) -> Option<SubPath> {
-    let Across { u, up, w, mid } = *a;
-    // The arc that goes so far round (degrees).
-    let arc = |sweep: f64| -> SubPath {
-        let half = sweep.to_radians() / 2.0;
-        let r = w / half.sin();
-        let c = mid - up * r;
-        let at = |t: f64| c + (u * t.sin() + up * t.cos()) * r;
-        let way = |t: f64| u * t.cos() - up * t.sin();
-        // (Each half of it one curve: 4/3 tan(a quarter of its angle) of
-        // the radius.)
-        let k = r * 4.0 / 3.0 * (half / 4.0).tan();
-        let (a, b) = (at(-half), at(half));
-        SubPath {
-            anchors: vec![
-                Anchor { p: a, h_in: a, h_out: a + way(-half) * k },
-                Anchor { p: mid, h_in: mid - u * k, h_out: mid + u * k },
-                Anchor { p: b, h_in: b - way(half) * k, h_out: b },
-            ],
-            closed: false,
-        }
-    };
-    // Rows each a circle about its centre; or each the arc moved across
-    // the shape, leaning at its ends no more than such rows may.
-    let fits = |sweep: f64| {
-        (sweep / 2.0).to_radians().tan() <= BEND_STEEPEST
-            || zigzag::svg::flatten_bez(&vec![arc(sweep)])
-                .pop()
-                .is_some_and(|(line, _)| parallel_rows(rings, &line))
-    };
-    let mut sweep = 180.0;
-    if !fits(sweep) {
-        let (mut lo, mut hi) = (0.0, 180.0);
-        for _ in 0..12 {
-            let at = (lo + hi) / 2.0;
-            if fits(at) {
-                lo = at;
-            } else {
-                hi = at;
+impl Room {
+    /// The room of what `ring` goes round, for rows at `angle` (radians);
+    /// `over`, with up the other way. None, of nothing wide enough.
+    fn of(ring: &[Point], angle: f64, over: bool) -> Option<Room> {
+        let along = Point::from_angle(angle);
+        let up = if over { along.perp() } else { -along.perp() };
+        let reach = |way: Point| {
+            let mut ends: Option<(f64, f64)> = None;
+            for at in ring {
+                let far = at.dot(way);
+                ends = Some(ends.map_or((far, far), |(least, most)| (least.min(far), most.max(far))));
             }
-        }
-        sweep = lo.floor();
-        while sweep >= 1.0 && !fits(sweep) {
-            sweep -= 1.0;
-        }
-    }
-    (sweep >= 1.0).then(|| arc(sweep))
-}
-
-/// Whether two lines are the same, point for point and handle for handle,
-/// to within what's kept of one and a little.
-fn same_line(a: &SubPath, b: &SubPath) -> bool {
-    const NEAR: f64 = 1.0;
-    a.anchors.len() == b.anchors.len()
-        && a.anchors.iter().zip(&b.anchors).all(|(x, y)| {
-            x.p.dist(y.p) <= NEAR && x.h_in.dist(y.h_in) <= NEAR && x.h_out.dist(y.h_out) <= NEAR
-        })
-}
-
-/// `shape` laid across `rings`, whose rows run at `angle` (radians); the
-/// other way, where `has` is that line already.
-pub fn laid(rings: &[Polyline], angle: f64, shape: RowShape, has: Option<&SubPath>) -> Option<SubPath> {
-    let over = row_line(rings, angle, shape, false)?;
-    if has.is_some_and(|h| same_line(h, &over)) {
-        return Some(row_line(rings, angle, shape, true).unwrap_or(over));
-    }
-    Some(over)
-}
-
-/// Which of the shapes `line` is, as [`laid`] across `rings` at `angle`,
-/// if any; and whether it's the other way.
-pub fn shape_of(rings: &[Polyline], angle: f64, line: &SubPath) -> Option<(RowShape, bool)> {
-    RowShape::ALL.into_iter().find_map(|shape| {
-        // (Only a line with as many points can be it.)
-        let points = match shape {
-            RowShape::Wave => 5,
-            _ => 3,
+            ends
         };
-        if line.anchors.len() != points {
+        let (side, height) = (reach(along)?, reach(up)?);
+        let half = (side.1 - side.0) / 2.0;
+        if !half.is_finite() || half < 0.1 {
             return None;
         }
-        [false, true]
-            .into_iter()
-            .find_map(|flip| row_line(rings, angle, shape, flip).filter(|l| same_line(line, l)).map(|_| (shape, flip)))
-    })
-}
-
-/// `line` gone round with its fill's angle, set from `from` to `to`
-/// (degrees): an arc, peak or wave laid again across the fill at the new
-/// angle, the same way up; any other line turned about the middle of its
-/// ends.
-pub fn turned(rings: &[Polyline], line: &SubPath, from: f64, to: f64) -> Option<SubPath> {
-    // (Rows have no way along them: a turn past upright is the shorter one
-    // the other way, the line turned over.)
-    let raw = to - from;
-    let by = if raw.abs() <= 90.0 {
-        raw
-    } else {
-        let by = raw.rem_euclid(180.0);
-        if by > 90.0 { by - 180.0 } else { by }
-    };
-    let over = (raw - by).abs() > 1e-6;
-    if let Some((shape, flip)) = shape_of(rings, from.to_radians(), line) {
-        return row_line(rings, to.to_radians(), shape, flip != over);
+        let middle = along * ((side.0 + side.1) / 2.0) + up * ((height.0 + height.1) / 2.0);
+        Some(Room { middle, along, up, half })
     }
-    let (a, b) = (line.anchors.first()?, line.anchors.last()?);
-    let c = (a.p + b.p) * 0.5;
-    let (sin, cos) = by.to_radians().sin_cos();
-    let turn = |q: P| {
-        let d = q - c;
-        c + P::new(d.x * cos - d.y * sin, d.x * sin + d.y * cos)
-    };
-    Some(SubPath {
-        anchors: line
-            .anchors
-            .iter()
-            .map(|a| Anchor { p: turn(a.p), h_in: turn(a.h_in), h_out: turn(a.h_out) })
-            .collect(),
-        closed: false,
-    })
-}
 
-/// Whether point `k` is in a straight stretch of the line: no handles on
-/// it or towards it, and its neighbours either side of it in one line.
-fn in_a_straight(sp: &SubPath, k: usize) -> bool {
-    let (Some(a), Some(m), Some(b)) = (k.checked_sub(1).and_then(|j| sp.anchors.get(j)), sp.anchors.get(k), sp.anchors.get(k + 1))
-    else {
-        return false;
-    };
-    let (u, v) = (m.p - a.p, b.p - m.p);
-    !m.has_handles() && a.h_out == a.p && b.h_in == b.p && u.dot(v) > 0.0 && cross(u, v).abs() <= 1e-3 * u.len() * v.len()
-}
-
-/// Point `k` of the line dragged to `to`. A smooth point between its ends
-/// (or one in a straight stretch) bends the line through it, as the
-/// curvature tool drags a point; a corner, like a peak's point, and an end
-/// just move.
-pub fn dragged(line: &mut SubPath, k: usize, to: P) {
-    let Some(last) = line.anchors.len().checked_sub(1) else {
-        return;
-    };
-    if k > last {
-        return;
+    /// The place `x` along and `y` up from the middle, and a step that
+    /// far, each in half widths.
+    fn step(&self, x: f64, y: f64) -> Point {
+        (self.along * x + self.up * y) * self.half
     }
-    let between = k > 0 && k < last;
-    if between && (bezier::curvature_is_smooth(line, k) || in_a_straight(line, k)) {
-        if last == 2 {
-            // (Three points: the arc of the circle through them, an end
-            // that was a corner one still.)
-            let ends = [line.anchors[0].has_handles(), line.anchors[2].has_handles()];
-            *line = bezier::curvature_spline(
-                &[(line.anchors[0].p, !ends[0]), (to, false), (line.anchors[2].p, !ends[1])],
-                false,
-            );
-        } else {
-            if !line.anchors[k].has_handles() {
-                bezier::curvature_smooth(line, k);
+
+    fn place(&self, x: f64, y: f64) -> Point {
+        self.middle + self.step(x, y)
+    }
+}
+
+/// A line through `posts`: each a place and the handle the line leaves it
+/// by (it comes in by the same, the other way). The ends have the one
+/// handle, towards the line.
+fn line_through(posts: &[(Point, Point)]) -> Vec<Knot> {
+    let last = posts.len().saturating_sub(1);
+    posts
+        .iter()
+        .enumerate()
+        .map(|(i, &(p, handle))| Knot {
+            p,
+            h_in: if i == 0 { p } else { p - handle },
+            h_out: if i == last { p } else { p + handle },
+        })
+        .collect()
+}
+
+impl RowShape {
+    const ALL: [RowShape; 3] = [RowShape::Arc, RowShape::Peak, RowShape::Wave];
+
+    /// The shape's line in `room`, from one side to the other through
+    /// the middle.
+    fn line(self, room: &Room) -> Vec<Knot> {
+        match self {
+            // Straight down to either side from a point at the middle.
+            RowShape::Peak => [-1.0, 0.0, 1.0].map(|x: f64| Knot::corner(room.place(x, -PEAK_FALL * x.abs()))).to_vec(),
+            // One turn of a sine: a point at each quarter of it, and
+            // handles a third of a quarter long that leave each at the
+            // sine's own slope there.
+            RowShape::Wave => {
+                let posts: Vec<(Point, Point)> = (0..=4)
+                    .map(|quarter| {
+                        let turn = quarter as f64 * PI / 2.0;
+                        let x = quarter as f64 / 2.0 - 1.0;
+                        let slope = WAVE_HEIGHT * PI * turn.cos();
+                        (room.place(x, WAVE_HEIGHT * turn.sin()), room.step(1.0 / 6.0, slope / 6.0))
+                    })
+                    .collect();
+                line_through(&posts)
             }
-            bezier::curvature_move(line, k, to);
-            for end in [k - 1, k + 1] {
-                if (end == 0 || end == last) && line.anchors[end].has_handles() {
-                    bezier::curvature_smooth(line, end);
-                }
+            // Part of a circle whose top is the middle: its two ends and
+            // its top, each half of it one curve.
+            RowShape::Arc => {
+                let half_turn = ARC_DEGREES.to_radians() / 2.0;
+                let radius = 1.0 / half_turn.sin();
+                // (How long a handle is, for a curve to be so much of a
+                // circle.)
+                let handle = radius * 4.0 / 3.0 * (half_turn / 4.0).tan();
+                let posts = [-half_turn, 0.0, half_turn].map(|turn: f64| {
+                    let at = room.place(radius * turn.sin(), radius * (turn.cos() - 1.0));
+                    (at, room.step(handle * turn.cos(), -handle * turn.sin()))
+                });
+                line_through(&posts)
             }
         }
-    } else {
-        let a = &mut line.anchors[k];
-        let delta = to - a.p;
-        a.p = a.p + delta;
-        a.h_in = a.h_in + delta;
-        a.h_out = a.h_out + delta;
     }
+}
+
+/// Whether two lines are the same one.
+fn same(a: &[Knot], b: &[Knot]) -> bool {
+    let near = |p: Point, q: Point| p.distance(q) <= SAME;
+    a.len() == b.len() && a.iter().zip(b).all(|(a, b)| near(a.p, b.p) && near(a.h_in, b.h_in) && near(a.h_out, b.h_out))
+}
+
+/// The line of `shape` across what `ring` goes round, for rows at `angle`
+/// (radians); `over`, the other way up.
+fn row_line(ring: &[Point], angle: f64, shape: RowShape, over: bool) -> Option<Vec<Knot>> {
+    Room::of(ring, angle, over).map(|room| shape.line(&room))
+}
+
+/// The line of `shape` to lay on a fill that `has` a line or none: the
+/// other way up, where it has this one already.
+pub(crate) fn laid(ring: &[Point], angle: f64, shape: RowShape, has: Option<&[Knot]>) -> Option<Vec<Knot>> {
+    let line = row_line(ring, angle, shape, false)?;
+    match has {
+        Some(has) if same(has, &line) => row_line(ring, angle, shape, true),
+        _ => Some(line),
+    }
+}
+
+/// Which shape `line` is as it's laid across `ring` for rows at `angle`
+/// (radians), and whether the other way up. None: a line bent by hand.
+pub(crate) fn shape_of(ring: &[Point], angle: f64, line: &[Knot]) -> Option<(RowShape, bool)> {
+    for shape in RowShape::ALL {
+        for over in [false, true] {
+            if row_line(ring, angle, shape, over).is_some_and(|laid| same(line, &laid)) {
+                return Some((shape, over));
+            }
+        }
+    }
+    None
+}
+
+/// A direction line gone round with the fill's angle, set from `from` to
+/// `to` (degrees). Rows half a turn on are the same rows, so the line
+/// goes the shorter way round: a quarter turn at the most. One of the
+/// shapes is laid again across the fill, the way up it was; any other
+/// line is turned about the middle of its ends.
+pub(crate) fn turned(ring: &[Point], line: &[Knot], from: f64, to: f64) -> Option<Vec<Knot>> {
+    let asked = to - from;
+    let halves = if asked.abs() <= 90.0 { 0.0 } else { (asked / 180.0).round() };
+    let by = (asked - 180.0 * halves).to_radians();
+    if let Some((shape, over)) = shape_of(ring, from.to_radians(), line) {
+        // (Laid for rows half a turn on, a shape is the other way up.)
+        let other = halves.rem_euclid(2.0) == 1.0;
+        return row_line(ring, to.to_radians(), shape, over != other);
+    }
+    let about = line.first()?.p.midpoint(line.last()?.p);
+    let round = |at: Point| about + (at - about).rotated(by);
+    Some(line.iter().map(|knot| Knot { p: round(knot.p), h_in: round(knot.h_in), h_out: round(knot.h_out) }).collect())
+}
+
+/// Whether a knot has a handle either way.
+fn curved(knot: &Knot) -> bool {
+    knot.has_in() || knot.has_out()
+}
+
+/// Whether the line goes straight on through its point `k`: no handle at
+/// it, none towards it from the points either side, and the three in one
+/// line, one after the other.
+fn straight_through(line: &[Knot], k: usize) -> bool {
+    if k == 0 || k + 1 >= line.len() {
+        return false;
+    }
+    let (before, here, after) = (&line[k - 1], &line[k], &line[k + 1]);
+    if curved(here) || before.has_out() || after.has_in() {
+        return false;
+    }
+    let (to, on) = (here.p - before.p, after.p - here.p);
+    to.dot(on) > 0.0 && to.cross(on).abs() <= 1e-3 * to.length() * on.length()
+}
+
+/// A direction line with its point `k` dragged to `to`. A point between
+/// the ends that the line goes smoothly or straight through bends the
+/// line: it curves through the point where it is now (a line of three
+/// points is the curve through the three). A corner, and an end, move as
+/// they are, their handles with them.
+pub(crate) fn dragged(mut line: Vec<Knot>, k: usize, to: Point) -> Vec<Knot> {
+    if k >= line.len() {
+        return line;
+    }
+    let last = line.len() - 1;
+    let bends = k > 0 && k < last && (curve::is_smooth(&line, false, k) || straight_through(&line, k));
+    if !bends {
+        let by = to - line[k].p;
+        let knot = &mut line[k];
+        (knot.p, knot.h_in, knot.h_out) = (to, knot.h_in + by, knot.h_out + by);
+        return line;
+    }
+    if line.len() == 3 {
+        // (An end with no handle stays a corner.)
+        let end = |knot: &Knot| (knot.p, !curved(knot));
+        return curve::through(&[end(&line[0]), (to, false), end(&line[2])], false);
+    }
+    if !curved(&line[k]) {
+        line = curve::smoothed(line, false, k);
+    }
+    line = curve::moved(line, false, k, to);
+    // An end beside it that curves comes in off the new curve.
+    for beside in [k - 1, k + 1] {
+        if (beside == 0 || beside == last) && curved(&line[beside]) {
+            line = curve::smoothed(line, false, beside);
+        }
+    }
+    line
 }

@@ -1,7 +1,7 @@
 import Foundation
 import BroidyCore
 
-/// The kinds of stitch ZigZag sews, in the order its panel shows them.
+/// The kinds of stitch there are, in the order the panel shows them.
 enum StitchType: CaseIterable, Identifiable {
     case fill, satin, run, contour
     case blanket, applique, meander, ripple

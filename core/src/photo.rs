@@ -1,26 +1,28 @@
-//! A photo, sewn by its light and dark (ZigZag's Photo): one thread in
-//! rows across the picture, wide where it's dark and a single line where
-//! it's light.
+//! A photo, sewn by its light and dark: one thread in rows across the
+//! picture, wide where it's dark and a single line where it's light.
 //!
 //! The picture is handed over once ([`photo_picture`]) and kept on this
 //! side of the bridge; what crosses it each time the photo is sewn is its
 //! frame, the four corners the picture lies between, and how it's set.
 
-use crate::{Sewn, StitchKind, StitchSettings, keep, params_of, pieces_of, places_in};
+use crate::curve::places_in;
+use crate::{Sewn, StitchSettings, color_of, pieces_of, sewn_of};
 use base64::Engine;
+use broidy_engine::geom::{Path, Point};
+use broidy_engine::model::{Color, Design, FlashRows, Image, ImageId, Object, PhotoStitch, PhotoStyle, Stitch};
 use std::sync::Arc;
-use zigzag::document::Document;
-use zigzag::params::{Kind, Params};
-use zigzag::svg::{Geometry, Shape};
+
+/// How far apart a photo's rows can be, mm: never closer than they can
+/// be sewn, or further apart than still reads as a picture.
+const SPACING_MM: (f64, f64) = (0.8, 4.0);
 
 /// A picture to sew as a photo.
 #[derive(uniffi::Object)]
 pub struct PhotoPicture {
-    /// As the engine keeps a design's pictures: `data:image/…;base64,`.
+    /// As a design keeps its pictures: `data:image/…;base64,`.
     source: Arc<str>,
-    /// A frame of the engine's with this picture in it: what's sewn, with
-    /// its corners wherever the photo's are.
-    frame: Shape,
+    /// The picture, as the engine keeps one (and reads it once).
+    image: Image,
     /// How tall it is for its width.
     aspect: f64,
 }
@@ -31,28 +33,89 @@ impl std::fmt::Debug for PhotoPicture {
     }
 }
 
-impl PhotoPicture {
-    /// The picture a photo's frame keeps, as a design read has it. None,
-    /// of a frame with no picture or one that can't be read.
-    pub(crate) fn kept(frame: &Shape) -> Option<PhotoPicture> {
-        let source = frame.photo.as_ref()?;
-        let aspect = zigzag::photo::picture(source).ok()?.aspect();
-        (aspect.is_finite() && aspect > 0.0).then(|| PhotoPicture { source: source.source.clone(), frame: frame.clone(), aspect })
+/// Which kind of picture a file is, as a design names it: one of the
+/// kinds a photo is sewn from. None, of anything else.
+fn kind_of(file: &[u8]) -> Option<&'static str> {
+    match file {
+        [0x89, b'P', b'N', b'G', ..] => Some("png"),
+        [0xff, 0xd8, ..] => Some("jpeg"),
+        [b'G', b'I', b'F', b'8', ..] => Some("gif"),
+        [b'R', b'I', b'F', b'F', _, _, _, _, b'W', b'E', b'B', b'P', ..] => Some("webp"),
+        _ => None,
     }
+}
 
-    /// Its picture, as a design keeps it.
-    pub(crate) fn source(&self) -> Arc<str> {
-        self.source.clone()
+/// A WebP picture as a PNG of the same pixels: the engine reads the one
+/// and not the other. None, of one that can't be read.
+fn png_of_webp(file: &[u8]) -> Option<Vec<u8>> {
+    let mut decoder = image_webp::WebPDecoder::new(std::io::Cursor::new(file)).ok()?;
+    let (width, height) = decoder.dimensions();
+    let mut pixels = vec![0u8; decoder.output_buffer_size()?];
+    decoder.read_image(&mut pixels).ok()?;
+    let mut out = Vec::new();
+    let mut encoder = png::Encoder::new(&mut out, width, height);
+    encoder.set_color(if decoder.has_alpha() { png::ColorType::Rgba } else { png::ColorType::Rgb });
+    encoder.set_depth(png::BitDepth::Eight);
+    let mut writer = encoder.write_header().ok()?;
+    writer.write_image_data(&pixels).ok()?;
+    writer.finish().ok()?;
+    Some(out)
+}
+
+impl PhotoPicture {
+    /// The picture of an image file. None, of what isn't a picture or
+    /// can't be read.
+    pub(crate) fn of_file(file: Vec<u8>) -> Option<PhotoPicture> {
+        let file = match kind_of(&file)? {
+            "webp" => png_of_webp(&file)?,
+            _ => file,
+        };
+        let kind = kind_of(&file)?;
+        let source: Arc<str> =
+            format!("data:image/{kind};base64,{}", base64::engine::general_purpose::STANDARD.encode(&file)).into();
+        let image = Image::new("", file);
+        let aspect = image.picture().ok()?.aspect();
+        (aspect.is_finite() && aspect > 0.0).then_some(PhotoPicture { source, image, aspect })
     }
 
     /// The picture a design keeps as `source` (`data:image/…;base64,`).
     /// None, of what isn't a picture or can't be read.
-    fn of(source: Arc<str>) -> Option<PhotoPicture> {
-        // (The engine makes a photo's frame in a document: one of its own,
-        // for the frame alone.)
-        let mut document = Document::empty();
-        let index = document.add_photo(source, (40.0, 40.0), (0.0, 0.0), &Params::default(), [0, 0, 0]).ok()?;
-        PhotoPicture::kept(document.shapes.get(index)?)
+    fn of(source: &str) -> Option<PhotoPicture> {
+        let kept = source.strip_prefix("data:image/")?;
+        let (_, file) = kept.split_once(";base64,")?;
+        PhotoPicture::of_file(base64::engine::general_purpose::STANDARD.decode(file.trim()).ok()?)
+    }
+
+    /// Its picture's file.
+    pub(crate) fn file(&self) -> &[u8] {
+        self.image.data()
+    }
+
+    /// The photo as the engine sews it, with its picture in a design of
+    /// its own: `corners`, its frame, four places from the picture's top
+    /// left, clockwise. None, of a frame that isn't four places.
+    pub(crate) fn framed(&self, corners: &[Point], s: &StitchSettings, thread: Color) -> Option<(Design, Object)> {
+        if corners.len() != 4 || corners.iter().any(|at| !at.is_finite()) {
+            return None;
+        }
+        let mut design = Design::new("");
+        let id = ImageId(1);
+        let mut image: Image = self.image.clone();
+        image.id = id;
+        design.images.push(image);
+        let photo = PhotoStitch {
+            style: PhotoStyle::Flash(FlashRows {
+                angle: s.angle.map_or(0.0, |v| v.clamp(-90.0, 90.0)),
+                spacing: s.spacing_mm.map_or(FlashRows::default().spacing, |v| v.clamp(SPACING_MM.0, SPACING_MM.1)),
+                ..FlashRows::default()
+            }),
+            contrast: s.contrast.map_or(0.0, |v| v.clamp(-100.0, 100.0)),
+            dark_cloth: s.dark_fabric.unwrap_or(false),
+            background: (s.remove_background == Some(true))
+                .then(|| s.tolerance.map_or(PhotoStitch::BACKGROUND_TOLERANCE, |v| v.clamp(0.0, 1.0))),
+            ..PhotoStitch::of(id)
+        };
+        Some((design, Object::new(Path::polyline(corners, true), Stitch::Photo(photo), thread)))
     }
 }
 
@@ -75,23 +138,14 @@ impl PhotoPicture {
 /// read.
 #[uniffi::export]
 pub fn photo_picture(image: Vec<u8>) -> Option<Arc<PhotoPicture>> {
-    let kind = match image.as_slice() {
-        [0x89, b'P', b'N', b'G', ..] => "png",
-        [0xff, 0xd8, ..] => "jpeg",
-        [b'G', b'I', b'F', b'8', ..] => "gif",
-        [b'R', b'I', b'F', b'F', _, _, _, _, b'W', b'E', b'B', b'P', ..] => "webp",
-        _ => return None,
-    };
-    let source: Arc<str> =
-        format!("data:image/{kind};base64,{}", base64::engine::general_purpose::STANDARD.encode(&image)).into();
-    PhotoPicture::of(source).map(Arc::new)
+    PhotoPicture::of_file(image).map(Arc::new)
 }
 
 /// The picture a design was kept with ([`PhotoPicture::kept_as`]), to sew
 /// as a photo again. None, of anything else.
 #[uniffi::export]
 pub fn photo_picture_kept(source: String) -> Option<Arc<PhotoPicture>> {
-    PhotoPicture::of(source.into()).map(Arc::new)
+    PhotoPicture::of(&source).map(Arc::new)
 }
 
 /// A photo's needle points: `picture` sewn in rows over its frame, in
@@ -109,33 +163,20 @@ pub fn photo_picture_kept(source: String) -> Option<Arc<PhotoPicture>> {
 /// left once its background is gone.
 #[uniffi::export]
 pub fn stitch_photo(picture: Arc<PhotoPicture>, corners: Vec<u8>, settings: StitchSettings, thread: u32) -> Sewn {
-    let mut sewn = Sewn { points: Vec::new(), pieces: Vec::new() };
-    let ring = places_in(&corners);
-    if ring.len() != 4 || ring.iter().any(|p| !(p.x.is_finite() && p.y.is_finite())) {
-        return sewn;
-    }
-    let rgb = [(thread >> 16) as u8, (thread >> 8) as u8, thread as u8];
-    let mut shape = picture.frame.clone();
-    let rule = match &shape.geometry {
-        Geometry::Fill { rule, .. } => *rule,
-        Geometry::Stroke { .. } => zigzag::geom::FillRule::NonZero,
+    let pieces = match picture.framed(&places_in(&corners), &settings, color_of(thread)) {
+        Some((mut design, photo)) => {
+            design.add(photo);
+            pieces_of(&design)
+        }
+        None => Vec::new(),
     };
-    shape.origin = ring[0];
-    shape.geometry = Geometry::Fill { rings: vec![ring], rule };
-    shape.params = params_of(&StitchSettings { kind: StitchKind::Photo, ..settings });
-    shape.params.kind = Some(Kind::Photo);
-    (shape.color, shape.paint) = (rgb, rgb);
-    shape.stitches = None;
-    for piece in pieces_of(&[shape]) {
-        keep(&mut sewn, piece);
-    }
-    sewn
+    sewn_of(pieces)
 }
 
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
-    use crate::unset;
+    use crate::{StitchKind, unset};
 
     /// A PNG of `w` by `h` pixels, each as `pixel` says (RGBA): nothing
     /// squeezed, as plain as the format allows.

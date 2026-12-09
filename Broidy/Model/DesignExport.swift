@@ -38,7 +38,7 @@ enum ExportFormat: String, CaseIterable, Identifiable {
         case .jef: "Janome · Elna"
         case .vp3: "Husqvarna · Pfaff"
         case .png: "Transparent preview"
-        case .svg: "ZigZag design"
+        case .svg: "Broidy design"
         }
     }
 

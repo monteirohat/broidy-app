@@ -49,7 +49,7 @@ Draw with the Apple Pencil and watch each stroke turn into stitches. Sew a fill 
 ```
 Draw embroidery on your iPad. Every stroke of the Apple Pencil becomes stitches as you draw it, ready to sew on your embroidery machine.
 
-Broidy is built on ZigZag, the open-source embroidery editor, and is open source itself. It's free, with no account, no ads and no purchases, and it collects nothing about you: your designs stay on your iPad.
+Broidy is open source, with a stitch engine of its own. It's free, with no account, no ads and no purchases, and it collects nothing about you: your designs stay on your iPad.
 
 DRAW
 • Running and satin stitches with the pencil: a satin's width can follow how hard you press
@@ -77,13 +77,11 @@ ARRANGE AND SEE
 KEEP AND EXPORT
 • Designs are kept as you work, and are there as you left them the next time
 • Machine files: DST, EXP (with or without INF), PES, JEF and VP3
-• A picture (PNG), and ZigZag's own SVG, to open again in Broidy or ZigZag
+• A picture (PNG), and an SVG that holds the whole design, to open again in Broidy
 
 No Apple Pencil? Turn on Draw with finger in Settings.
 
 In English and Brazilian Portuguese, for iPadOS 18 or later.
-
-Broidy is an independent app built on the open-source ZigZag engine. It isn't the official ZigZag app, and it isn't made or endorsed by ZigZag's author.
 ```
 
 **Keywords** (100)
@@ -117,7 +115,7 @@ Desenhe com o Apple Pencil e veja cada traço virar pontos. Borde um preenchimen
 ```
 Desenhe bordados no iPad. Cada traço do Apple Pencil vira pontos enquanto você desenha, prontos para bordar na sua máquina.
 
-O Broidy é feito sobre o ZigZag, o editor de bordado de código aberto, e também é de código aberto. É gratuito, sem conta, sem anúncios e sem compras, e não coleta nada sobre você: seus bordados ficam no seu iPad.
+O Broidy é de código aberto, com um motor de bordado próprio. É gratuito, sem conta, sem anúncios e sem compras, e não coleta nada sobre você: seus bordados ficam no seu iPad.
 
 DESENHE
 • Pontos corrido e cetim com o Pencil: a largura do cetim pode seguir a força do traço
@@ -145,13 +143,11 @@ ORGANIZE E VEJA
 GUARDE E EXPORTE
 • Os bordados são guardados enquanto você trabalha, e na próxima vez estão como você deixou
 • Arquivos para máquina: DST, EXP (com ou sem INF), PES, JEF e VP3
-• Uma imagem (PNG) e o SVG do próprio ZigZag, para abrir de novo no Broidy ou no ZigZag
+• Uma imagem (PNG) e um SVG que guarda o bordado inteiro, para abrir de novo no Broidy
 
 Sem Apple Pencil? Ligue Desenhar com o dedo nos Ajustes.
 
 Em português do Brasil e em inglês, para iPadOS 18 ou posterior.
-
-O Broidy é um app independente, feito sobre o motor de código aberto do ZigZag. Não é o app oficial do ZigZag, nem é feito ou endossado pela autora do ZigZag.
 ```
 
 **Palavras-chave** (100)
@@ -172,7 +168,7 @@ repositório abre (com o app no TestFlight, antes do teste externo).
 **Beta App Description** (para o teste externo)
 
 ```
-Broidy draws embroidery on the iPad: each stroke of the Apple Pencil becomes stitches as it's drawn, by the ZigZag engine. It's open source, free and collects no data.
+Broidy draws embroidery on the iPad: each stroke of the Apple Pencil becomes stitches as it's drawn, by its own engine. It's open source, free and collects no data.
 ```
 
 **What to Test** (a cada build)
@@ -196,5 +192,5 @@ To try it: tap New design, choose a hoop and Create. Draw with the Apple Pencil.
 
 The Player button sews the design a stitch at a time; Export makes machine embroidery files (DST, PES, JEF, VP3, EXP), a PNG or an SVG.
 
-Broidy is open source (MIT License) and built on the open-source ZigZag embroidery engine: https://github.com/simpsoka/zigzag
+Broidy is open source (MIT License), with a stitch engine of its own.
 ```

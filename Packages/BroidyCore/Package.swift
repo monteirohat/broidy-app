@@ -1,7 +1,7 @@
 // swift-tools-version: 5.9
 import PackageDescription
 
-// The ZigZag engine for the app. Both the library and the Swift file are
+// The Broidy engine for the app. Both the library and the Swift file are
 // written by scripts/build-core.sh; neither is kept in the repository.
 let package = Package(
     name: "BroidyCore",

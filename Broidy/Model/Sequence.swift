@@ -38,7 +38,7 @@ struct SequenceStep: Identifiable, Equatable {
 }
 
 extension DesignModel {
-    /// How many stitches a minute the time to sew is reckoned at (ZigZag's).
+    /// How many stitches a minute the time to sew is reckoned at.
     static let stitchesAMinute = 400.0
 
     /// The design in the order it's sewn (the order of its layers), a

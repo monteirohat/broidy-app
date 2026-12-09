@@ -2,10 +2,8 @@
 name = "broidy-core"
 version = "1.0.0"
 edition = "2024"
-description = "The ZigZag embroidery engine, as Broidy (the iPad app) calls it"
-# MIT, but for the code adapted from ZigZag (src/rows.rs, `ladder` in
-# src/lib.rs), which stays Apache-2.0 as ZigZag's is.
-license = "MIT AND Apache-2.0"
+description = "Broidy's embroidery engine, as Broidy (the iPad app) calls it"
+license = "MIT"
 publish = false
 
 [lib]
@@ -24,13 +22,18 @@ bindgen = ["uniffi/cli"]
 
 [dependencies]
 uniffi = "0.33"
-# (The engine's own: a photo's picture is kept as the engine keeps one.)
+# A photo's picture is kept as text in a design.
 base64 = "0.23.1"
 # A design is kept as JSON (the engine has both of these already).
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-# The engine. Pinned to a commit on upstream's main: its API isn't stable yet.
-zigzag = { git = "https://github.com/simpsoka/zigzag", rev = "d34c542ca8a90f4f7afa622acfc94fef731595d4" }
+# A WebP photo is read here and handed to the engine as a PNG (the png
+# crate is the engine's own).
+image-webp = "0.2"
+png = "0.18"
+# The engine: Broidy's own, from the broidy repository checked out beside
+# this one.
+broidy-engine = { path = "../../broidy/engine" }
 
 [profile.release]
 lto = "thin"

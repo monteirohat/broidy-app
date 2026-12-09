@@ -663,6 +663,16 @@
         }
       }
     },
+    "Broidy design": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Design do Broidy"
+          }
+        }
+      }
+    },
     "Brother · Baby Lock": {
       "localizations": {
         "pt-BR": {
@@ -1610,16 +1620,6 @@
         }
       }
     },
-    "Getting Started": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Primeiros passos"
-          }
-        }
-      }
-    },
     "Gray": {
       "localizations": {
         "pt-BR": {
@@ -1758,6 +1758,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bastidor"
+          }
+        }
+      }
+    },
+    "How the machines' files are laid out, and the Brother and Janome thread charts. MIT License.": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Como são os arquivos das máquinas, e as tabelas de linhas Brother e Janome. Licença MIT."
           }
         }
       }
@@ -3217,6 +3227,16 @@
         }
       }
     },
+    "SIL Open Font License 1.1, Apache License 2.0 and the Hershey fonts' terms.": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SIL Open Font License 1.1, Licença Apache 2.0 e os termos das fontes Hershey."
+          }
+        }
+      }
+    },
     "Single": {
       "localizations": {
         "pt-BR": {
@@ -3608,6 +3628,16 @@
         }
       }
     },
+    "The Brother threads' catalog numbers. Apache License 2.0.": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Os números de catálogo das linhas Brother. Licença Apache 2.0."
+          }
+        }
+      }
+    },
     "The Isacord, Sulky and Robison-Anton thread charts. zlib License.": {
       "localizations": {
         "pt-BR": {
@@ -3628,16 +3658,6 @@
         }
       }
     },
-    "The guides are ZigZag's own, written for its desktop app: the tools and the kinds of stitch are the same here.": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Os guias são do próprio ZigZag, escritos para o aplicativo de computador: as ferramentas e os tipos de ponto são os mesmos aqui."
-          }
-        }
-      }
-    },
     "The line picked is repeated over the shapes picked with it, in rows of running stitch.": {
       "localizations": {
         "pt-BR": {
@@ -3654,26 +3674,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "O visual do bordado japonês feito à mão, preparado para a máquina: o padrão é bordado ao longo das suas linhas em ponto corrido, num fio só onde as linhas se encontram."
-          }
-        }
-      }
-    },
-    "The ones ZigZag comes with. SIL Open Font License 1.1, Apache License 2.0 and the Hershey fonts' terms.": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "As que vêm com o ZigZag. SIL Open Font License 1.1, Licença Apache 2.0 e os termos das fontes Hershey."
-          }
-        }
-      }
-    },
-    "The stitch engine. Apache License 2.0.": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O motor de pontos. Licença Apache 2.0."
           }
         }
       }
@@ -3804,16 +3804,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tolerância"
-          }
-        }
-      }
-    },
-    "Tools Glossary": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Glossário de ferramentas"
           }
         }
       }
@@ -4136,26 +4126,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zigue-zague"
-          }
-        }
-      }
-    },
-    "ZigZag design": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Design do ZigZag"
-          }
-        }
-      }
-    },
-    "ZigZag on GitHub": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ZigZag no GitHub"
           }
         }
       }

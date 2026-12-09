@@ -62,7 +62,7 @@ final class Library {
         return design
     }
 
-    /// Opens a design read from an SVG (ZigZag's own, or any drawing), as
+    /// Opens a design read from an SVG (Broidy's own, or any drawing), as
     /// a new one called `name`: on the hoop it says, or one it fits in.
     /// Nothing, where it isn't a drawing, or there's nothing to sew of it.
     @discardableResult

@@ -2,7 +2,7 @@ import SwiftUI
 import BroidyCore
 
 /// Down the right side, as the layers are: the order the design is sewn
-/// in, a color block at a time (as ZigZag's Sequence has it). A bar for
+/// in, a color block at a time. A bar for
 /// each block, with its number at the machine, its thread and how many
 /// stitches it is; under it, the objects it sews. An object dragged is
 /// sewn elsewhere in the order.
@@ -144,7 +144,7 @@ struct SequencePanel: View {
 }
 
 /// What the thread does once an object is sewn, to say: a button that
-/// shows which it is, and offers the others (as ZigZag's Sequence does).
+/// shows which it is, and offers the others.
 private struct AfterButton: View {
     let after: AfterSewn
     let number: Int

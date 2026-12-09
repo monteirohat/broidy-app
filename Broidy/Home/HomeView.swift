@@ -45,7 +45,7 @@ struct HomeView: View {
             ExportSheet(model: design, settings: settings)
         }
         // A drawing from the tablet's folders (or anywhere the Files app
-        // reaches): an SVG, ZigZag's own way of keeping a design.
+        // reaches): an SVG, the way a design is kept as a file.
         .fileImporter(isPresented: $choosingFile, allowedContentTypes: [.svg]) { chosen in
             guard case .success(let file) = chosen else { return }
             open(file)

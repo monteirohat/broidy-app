@@ -1,67 +1,111 @@
 # Third-party notices
 
-Broidy includes material from the following projects.
+Broidy is under the MIT License ([LICENSE](LICENSE)). It includes material
+from the following projects, each under its own license.
 
-## ZigZag
+## pyembroidery
 
-The stitch engine (`core/`) is built on [ZigZag](https://github.com/simpsoka/zigzag),
-Apache License 2.0. The thread charts of Madeira Polyneon, Brother and Janome
-come from it: see its own notices for where each of those is from.
+<https://github.com/EmbroidePy/pyembroidery>, MIT License, Copyright (c) 2018 Tatarize.
 
-`core/src/rows.rs` (the line a fill's rows follow, laid as an arc, a peak or a
-wave, turned and bent) is adapted from ZigZag's `src/document/paths.rs` and
-`src/studio/path_edit.rs`, changed to work on an outline on its own. A satin
-column's rungs (`ladder` in `core/src/lib.rs`) follow its `column_from_pairs`.
+- How the machine files are laid out: DST, EXP, PES, PEC, JEF and VP3, and
+  BERNINA's thread list, INF. The readers and writers in Broidy's engine
+  are its own code, written to those layouts.
+- The Brother (PEC) and Janome (JEF) thread charts: each thread's name and
+  color, and the catalog numbers of Janome's.
 
-Much of the interface's Brazilian Portuguese (the names of the tools, the
-kinds of stitch and their settings) is ZigZag's own translation,
-`po/pt_BR.po`.
+> Permission is hereby granted, free of charge, to any person obtaining a copy
+> of this software and associated documentation files (the "Software"), to deal
+> in the Software without restriction, including without limitation the rights
+> to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+> copies of the Software, and to permit persons to whom the Software is
+> furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all
+> copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+> IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+> FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+> AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+> LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+> OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+> SOFTWARE.
 
-These parts stay under ZigZag's license, the Apache License 2.0, whose text
-is in [LICENSE-APACHE](LICENSE-APACHE); the rest of Broidy is under the MIT
-License ([LICENSE](LICENSE)).
+## Respira
+
+<https://github.com/jhbruhn/respira>, Apache License 2.0, Copyright Jan-Henrik Bruhn.
+
+- The Brother Embroidery catalog numbers, by thread color, from its
+  `BrotherColor.json`. That table is Respira's, used under the Apache
+  License 2.0, whose text is in [LICENSE-APACHE](LICENSE-APACHE).
+- How a PEN stitch stream is laid out. The reader and writer in Broidy's
+  engine are its own code, written to that layout.
+
+## libembroidery
+
+<https://github.com/Embroidermodder/libembroidery>, zlib License, Copyright (c) 2018 Embroidermodder and Josh Varga.
+
+- The thread charts of Isacord Polyester, Sulky Rayon and Robison-Anton
+  Rayon: each thread's color, number and name, taken from its
+  `thread-color.c`.
+
+> This software is provided 'as-is', without any express or implied warranty. In
+> no event will the authors be held liable for any damages arising from the use of
+> this software.
+>
+> Permission is granted to anyone to use this software for any purpose, including
+> commercial applications, and to alter it and redistribute it freely, subject to
+> the following restrictions:
+>
+> 1. The origin of this software must not be misrepresented; you must not claim
+>    that you wrote the original software. If you use this software in a product,
+>    an acknowledgment in the product documentation would be appreciated but is
+>    not required.
+>
+> 2. Altered source versions must be plainly marked as such, and must not be
+>    misrepresented as being the original software.
+>
+> 3. This notice may not be removed or altered from any source distribution.
+
+## Madeira's shade card
+
+- The thread chart of Madeira Polyneon: each thread's number and color,
+  read from the shade card Madeira publishes ("Shade Card No. 86, Digital
+  Version",
+  <https://www.madeira.com/fileadmin/user_upload/Downloads/Shade_Cards/MADEIRA_POLYNEON.pdf>).
+
+The colors of a chart are approximations for the screen of its maker's
+threads, for matching a design to them; the makers' names are theirs.
 
 ## Fonts
 
-The lettering fonts in `Broidy/Fonts` are the ones ZigZag comes with, as they
-are there: `fonts.json` says where each is from, whose it is and under which
-license, and `licenses/` has the text of each license.
+The lettering fonts are in `Broidy/Fonts`: `fonts.json` says where each is
+from, whose it is and under which license, and `licenses/` has the text of
+each license.
 
 - Bebas Neue, Cookie, Dancing Script, Fredoka, Graduate, Oswald, Righteous,
-  Sacramento and Staatliches: SIL Open Font License 1.1.
-- Satisfy and Yellowtail: Apache License 2.0.
+  Sacramento and Staatliches: SIL Open Font License 1.1. Their authors'
+  work, unchanged, as Google Fonts publishes them
+  (<https://github.com/google/fonts>).
+- Satisfy and Yellowtail: Apache License 2.0. From Google Fonts too,
+  unchanged.
 - EMS Allure, EMS Readability, EMS Tech and Relief SingleLine: SIL Open Font
   License 1.1.
 - Hershey Sans and Hershey Script: the Hershey fonts' own terms.
 
-## libembroidery
+The last six are drawn in single lines. Each is published as an SVG font
+(the Hershey and EMS ones as distributed with Inkscape,
+<https://gitlab.com/inkscape/extensions>; Relief SingleLine at
+<https://github.com/isdat-type/Relief-SingleLine>), and the TrueType file
+here holds the same strokes, each written as an outline that goes out along
+the stroke and back, by Broidy's own tool. Under the Open Font License that
+makes them Modified Versions.
 
-The thread charts of Isacord Polyester, Sulky Rayon and Robison-Anton Rayon
-(`core/src/chart_data.rs`) are taken from `thread-color.c` of
-[libembroidery](https://github.com/Embroidermodder/libembroidery), by
-`scripts/thread-charts.py`.
+## Libraries
 
-    zlib/libpng License
-
-    Copyright (c) 2018 Embroidermodder and Josh Varga
-
-    This software is provided 'as-is', without any express or implied warranty. In
-    no event will the authors be held liable for any damages arising from the use of
-    this software.
-
-    Permission is granted to anyone to use this software for any purpose, including
-    commercial applications, and to alter it and redistribute it freely, subject to
-    the following restrictions:
-
-    1.  The origin of this software must not be misrepresented; you must not claim
-        that you wrote the original software. If you use this software in a product,
-        an acknowledgment in the product documentation would be appreciated but is
-        not required.
-
-    2.  Altered source versions must be plainly marked as such, and must not be
-        misrepresented as being the original software.
-
-    3.  This notice may not be removed or altered from any source distribution.
-
-The colors of a chart are approximations for the screen of its maker's
-threads, for matching a design to them; the makers' names are theirs.
+The engine and `core/` are built with these Rust crates, each used under
+the MIT License (all are offered under it, alongside others): `serde`,
+`serde_json`, `base64`, `i_overlay`, `png`, `image-webp`, `zune-jpeg`,
+`usvg`, `miniz_oxide`, and what they in turn depend on. The bridge between
+Swift and Rust is made with `uniffi`, under the Mozilla Public License 2.0
+(<https://github.com/mozilla/uniffi-rs>).

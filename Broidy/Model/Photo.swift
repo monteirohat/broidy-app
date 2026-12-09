@@ -32,8 +32,7 @@ nonisolated struct PhotoSource: Equatable, Identifiable, Sendable {
     }
 }
 
-/// How a photo is sewn until it's set otherwise (as ZigZag has it), and
-/// where it's put.
+/// How a photo is sewn until it's set otherwise, and where it's put.
 nonisolated enum Photo {
     /// How far apart its rows are, mm, and how close or far they can be.
     static let spacing = 1.6

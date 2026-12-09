@@ -1,8 +1,8 @@
 import SwiftUI
 import BroidyCore
 
-/// Down the right side with the type tool: a text and how it's set, as
-/// ZigZag's Lettering panel has it. It's the text picked that's set (and
+/// Down the right side with the type tool: a text and how it's set.
+/// It's the text picked that's set (and
 /// sewn again at each change); with none picked, the next one to be put
 /// on the cloth, by a tap there or from here.
 struct LetteringPanel: View {

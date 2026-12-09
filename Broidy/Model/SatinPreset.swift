@@ -9,7 +9,7 @@ struct SatinPreset: Identifiable, Equatable {
     let look: SatinLook
 
     /// The ones there are: three solid satins, narrow to wide, and a
-    /// column left open, as a zigzag. (ZigZag sews a zigzag three times as
+    /// column left open, as a zigzag. (The engine sews a zigzag three times as
     /// far apart as it's set: this one's peaks are about 2 mm apart.)
     static let all = [
         SatinPreset(id: "satin-2", widthMm: 2, spacingMm: 0.4, look: .plain),

@@ -37,8 +37,7 @@ struct Hoop: Hashable, Identifiable {
         return Hoop(width: side(wide), height: side(tall))
     }
 
-    /// The standard hoops, smallest first: the sizes ZigZag offers
-    /// (`HOOPS` in its studio), so a design means the same hoop in both.
+    /// The standard hoops, smallest first.
     static let standard = [
         Hoop(width: 20, height: 60),
         Hoop(width: 70, height: 70),

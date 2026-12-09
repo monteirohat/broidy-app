@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// What a design is written out as, to choose: the files machines read,
-/// a picture of it, and the drawing itself as ZigZag keeps one (an SVG,
-/// which ZigZag opens and sews the same). As many as are wanted at once;
+/// a picture of it, and the drawing itself as a design is kept (an SVG,
+/// which opens again and is sewn the same). As many as are wanted at once;
 /// then where they go is chosen as they're shared.
 struct ExportSheet: View {
     let model: DesignModel

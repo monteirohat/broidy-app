@@ -1,12 +1,18 @@
-EMS Allure, EMS Readability and EMS Tech: single-line fonts by Sheldon B.
-Michaels, converted to SVG fonts by Windell H. Oskay (Evil Mad Scientist),
-as shipped with Inkscape (https://gitlab.com/inkscape/extensions,
-svg_fonts/). Converted to TrueType for ZigZag (each stroke written out and
-back along itself) by tools/fonts/single_line.py.
+EMS Allure, EMS Readability and EMS Tech
 
-- EMS Allure: a derivative of Allura, by Rob Leuschke, TypeSETit.
-- EMS Readability: a derivative of Source Sans Pro Light, by Paul D. Hunt, Adobe.
-- EMS Tech: a derivative of Architects Daughter, by Kimberly Geswein.
+Single-line fonts created by Sheldon B. Michaels, converted to SVG fonts by
+Windell H. Oskay (Evil Mad Scientist Laboratories), as distributed with
+Inkscape (https://gitlab.com/inkscape/extensions, svg_fonts/).
+
+- EMS Allure is a derivative of Allura, by Rob Leuschke, TypeSETit.
+- EMS Readability is a derivative of Source Sans Pro Light, by Paul D. Hunt,
+  Adobe.
+- EMS Tech is a derivative of Architects Daughter, by Kimberly Geswein,
+  Kimberly Geswein Fonts.
+
+The TrueType files here are Modified Versions: the same strokes in another
+format, each written as an outline that goes out along the stroke and back.
+The SVG fonts they were made from are in fonts/sources/.
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

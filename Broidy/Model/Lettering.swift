@@ -3,8 +3,8 @@ import Foundation
 import BroidyCore
 
 /// The fonts there are to set text in, and how a text is set to begin
-/// with. (The fonts are the tablet's own and the ones the app comes with,
-/// which are ZigZag's: see `Fonts/fonts.json`.)
+/// with. (The fonts are the tablet's own and the ones the app comes with:
+/// see `Fonts/fonts.json`.)
 nonisolated enum Lettering {
     /// A font to pick: its family, and whether it's made for embroidery
     /// (drawn as single lines, to sew as a running stitch).
@@ -53,7 +53,7 @@ nonisolated enum Lettering {
         fonts.contains { $0.embroidery && $0.family.caseInsensitiveCompare(family) == .orderedSame }
     }
 
-    /// A text as it's set to begin with (ZigZag's): in the usual font (no
+    /// A text as it's set to begin with: in the usual font (no
     /// font named), bold, its capitals 8 mm tall.
     static let usual = TextSettings(
         text: "Text", font: "", sizeMm: 8, spacingMm: 0.4, bold: true, italic: false, leading: 1.5,

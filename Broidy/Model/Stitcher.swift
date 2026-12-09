@@ -50,7 +50,7 @@ struct Stitching: Equatable {
     }
 }
 
-/// The ZigZag engine, as the canvas asks it for stitches.
+/// The Broidy engine, as the canvas asks it for stitches.
 enum Stitcher {
     /// A pen stroke sewn in `thread`. Fast enough, for the kinds of stitch
     /// that are drawn, to call for the whole stroke on every frame while
@@ -81,7 +81,7 @@ enum Stitcher {
 
     // MARK: Reading a design
 
-    /// A design read from an SVG (ZigZag's own, or any drawing): nothing,
+    /// A design read from an SVG (Broidy's own, or any drawing): nothing,
     /// where it isn't one, or there's nothing drawn in it.
     static func opened(svg: String) -> OpenedDesign? {
         openSvg(svg: svg)
@@ -188,7 +188,7 @@ enum Stitcher {
         points(pathBend(path: packed(path), closed: closed, after: UInt32(after), along: Float(along), dx: Float(by.dx), dy: Float(by.dy)))
     }
 
-    // MARK: The eraser (the engine's, as ZigZag has it)
+    // MARK: The eraser (the engine's)
 
     /// What's left of the area a stroke goes round once an eraser `size`
     /// mm across has been rubbed along `line`: nothing said, where it
@@ -282,7 +282,7 @@ enum Stitcher {
         points(path)
     }
 
-    // MARK: A fill's direction line (the engine's, as ZigZag has it)
+    // MARK: A fill's direction line
 
     /// The line a fill's rows follow as its settings keep it, and as the
     /// points it is.
@@ -406,7 +406,7 @@ enum Stitcher {
         return floats.withUnsafeBufferPointer { Data(buffer: $0) }
     }
 
-    // MARK: The brushes (the engine's smoothing and areas, as ZigZag has them)
+    // MARK: The brushes (the engine's smoothing and areas)
 
     /// Places as the engine takes them: two numbers each.
     private static func packed(_ places: [CGPoint]) -> Data {
@@ -470,7 +470,7 @@ enum Stitcher {
         places(joinedOutline(one: packed(one), other: packed(other)))
     }
 
-    // MARK: The curvature tool's rules (the engine's, as ZigZag has them)
+    // MARK: The curvature tool's rules
 
     /// The curve through `through`: smoothly through each point that isn't
     /// a corner; back to the first, `closed`.

@@ -2,8 +2,7 @@ import SwiftUI
 import BroidyCore
 
 /// About Broidy: which version this is, of the app and of the engine it
-/// sews with; where there's help; and whose work it's built on. (What
-/// ZigZag has under Help, of which a tablet has a use for.)
+/// sews with; where its home is; and whose work it's built on.
 struct AboutSheet: View {
     @Environment(\.dismiss) private var dismiss
 
@@ -40,23 +39,19 @@ struct AboutSheet: View {
                 }
                 Section {
                     row("Version", Self.version, identifier: "about-version")
-                    row("Engine", "ZigZag \(engineVersion())", identifier: "about-engine")
+                    row("Engine", "Broidy \(engineVersion())", identifier: "about-engine")
                     row("System", Self.system, identifier: "about-system")
                 }
                 Section {
-                    link("Getting Started", "https://zigzag.diy/guides/getting-started/", identifier: "about-getting-started")
-                    link("Tools Glossary", "https://zigzag.diy/guides/tools/", identifier: "about-tools")
                     link("Broidy on GitHub", "https://github.com/monteirohat/broidy-app", identifier: "about-app-github")
-                    link("ZigZag on GitHub", "https://github.com/simpsoka/zigzag", identifier: "about-github")
                 } header: {
                     Text("Help")
-                } footer: {
-                    Text("The guides are ZigZag's own, written for its desktop app: the tools and the kinds of stitch are the same here.")
                 }
                 Section("Acknowledgements") {
-                    credit("ZigZag", "The stitch engine. Apache License 2.0.")
-                    credit("Lettering fonts", "The ones ZigZag comes with. SIL Open Font License 1.1, Apache License 2.0 and the Hershey fonts' terms.")
+                    credit("pyembroidery", "How the machines' files are laid out, and the Brother and Janome thread charts. MIT License.")
+                    credit("Respira", "The Brother threads' catalog numbers. Apache License 2.0.")
                     credit("libembroidery", "The Isacord, Sulky and Robison-Anton thread charts. zlib License.")
+                    credit("Lettering fonts", "SIL Open Font License 1.1, Apache License 2.0 and the Hershey fonts' terms.")
                 }
             }
             .navigationTitle("About Broidy")

@@ -1,11 +1,7 @@
 # Broidy
 
 Draw embroidery on an iPad. Each stroke of the Apple Pencil becomes stitches
-as you draw it, made by the [ZigZag](https://github.com/simpsoka/zigzag)
-engine.
-
-Broidy is an independent app, built on ZigZag's open-source engine. It isn't
-the official ZigZag app, and it isn't made or endorsed by ZigZag's author.
+as you draw it, made by Broidy's own engine.
 
 <p align="center">
   <img src="docs/media/editor.png" alt="A heart sewn as an asanoha sashiko with a border round it, over the word Broidy in a satin script" width="400">
@@ -22,7 +18,7 @@ Version 1.0.0, for iPadOS 18 or later, in English and Brazilian Portuguese.
 - **Add**: shapes from a gallery of over a hundred, or your own from an SVG
   or a picture; text in seventeen lettering fonts; a photo, sewn by its light
   and dark; a border round anything already there.
-- **Sew it as**: any of ZigZag's kinds of stitch, each with its settings:
+- **Sew it as**: any of twelve kinds of stitch, each with its settings:
   along a line (run, satin, blanket, manual) or over an area (fill, contour,
   appliqué, meander, ripple, cross-stitch, tartan, motif). A fill can also be
   sewn as a sashiko, in one of ten patterns.
@@ -32,7 +28,7 @@ Version 1.0.0, for iPadOS 18 or later, in English and Brazilian Portuguese.
 - **See**: the cloth as shapes, thread or stitch lines, with a grid and
   rulers, and a player that sews the design a stitch at a time.
 - **Export**: machine files (DST, EXP, PES, JEF, VP3), a picture (PNG), and
-  ZigZag's own SVG, which Broidy and ZigZag both open again.
+  an SVG that holds the whole design, which Broidy opens again.
 
 Designs are kept on the iPad as you work: each is there, as it was left, the
 next time the app is opened.
@@ -73,7 +69,7 @@ next time the app is opened.
 | Folder | What's in it |
 |---|---|
 | `Broidy/` | The app: SwiftUI, with a UIKit canvas that reads the pen. |
-| `core/` | A small Rust crate over the ZigZag engine: what's drawn and how to sew it in, needle points and machine files out. |
+| `core/` | A small Rust crate over the Broidy engine: what's drawn and how to sew it in, needle points and machine files out. |
 | `Packages/BroidyCore/` | The engine as Xcode sees it. Built by `scripts/build-core.sh`, not kept in git. |
 | `BroidyUITests/` | Tests that draw on the canvas in the simulator. |
 | `docs/media/` | The pictures and films in this README. |
@@ -87,7 +83,11 @@ You need Xcode 26 or later (it is built with 27.2) and Rust with the iOS targets
 rustup target add aarch64-apple-ios aarch64-apple-ios-sim
 ```
 
-Build the engine once, and again whenever `core/` changes:
+`core/` is built on the Broidy engine, which it looks for in a `broidy`
+folder beside this one (`core/Cargo.toml` says where): check that
+repository out there first.
+
+Build the engine once, and again whenever `core/` or the engine changes:
 
 ```sh
 scripts/build-core.sh
@@ -139,41 +139,32 @@ the simulator it runs on.
 
 ## Credits
 
-Broidy is built on [ZigZag](https://github.com/simpsoka/zigzag)
-([zigzag.diy](https://zigzag.diy/)), the open-source embroidery editor, and
-wouldn't be what it is without it. From ZigZag come:
+The stitch engine is Broidy's own: every kind of stitch and its settings,
+how a design is planned and sewn in order, lettering, a photo sewn by its
+light and dark, the machine files and the SVG a design is kept as. `core/`
+is a thin layer over it.
 
-- **The stitch engine.** Every kind of stitch and its settings, how a design
-  is planned and sewn in order, the machine files (DST, EXP, PES, JEF, VP3),
-  and ZigZag's own SVG, read and written. `core/` is a thin layer over it,
-  pinned to a commit of its `main`.
-- **What many of the tools do**, through that engine and as ZigZag's own do:
-  lettering set straight, on an arc or along a path; a photo sewn by its light
-  and dark; the eraser; the brushes' smoothing; the curvature tool; the
-  sequence's color blocks and its time to sew.
-- **Code adapted from it**: the line a fill's rows follow
-  (`core/src/rows.rs`, from `src/document/paths.rs` and
-  `src/studio/path_edit.rs`), and a satin column's rungs (`core/src/lib.rs`,
-  after `column_from_pairs`).
-- **The lettering fonts** it comes with, and **the thread charts** of
-  Madeira Polyneon, Brother and Janome.
-- **Much of the Brazilian Portuguese**: the names of the tools, the kinds of
-  stitch and their settings are ZigZag's own translation (`po/pt_BR.po`).
-- **The guides** linked from the app's About: ZigZag's Getting Started and
-  Tools Glossary, at zigzag.diy.
+It stands on other people's work:
 
-ZigZag credits in turn the projects it's built from (pyembroidery,
-VectorCraft, Respira and others): its notices are in [NOTICE](NOTICE). The
-thread charts of Isacord, Sulky and Robison-Anton are from
-[libembroidery](https://github.com/Embroidermodder/libembroidery).
+- [pyembroidery](https://github.com/EmbroidePy/pyembroidery): how the
+  machine files are laid out (DST, EXP, PES, JEF, VP3 and BERNINA's INF),
+  and the Brother and Janome thread charts.
+- [Respira](https://github.com/jhbruhn/respira): the Brother threads'
+  catalog numbers.
+- [libembroidery](https://github.com/Embroidermodder/libembroidery): the
+  thread charts of Isacord, Sulky and Robison-Anton.
+- Madeira's own shade card: the thread chart of Madeira Polyneon.
+- The lettering fonts: eleven from Google Fonts, and six drawn in single
+  lines (the Hershey fonts, the EMS fonts and Relief SingleLine).
+
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) says what comes from each
+and under which license.
 
 ## License
 
 Broidy is open source under the [MIT License](LICENSE).
 
-What comes from ZigZag stays under ZigZag's license, the
-[Apache License, Version 2.0](LICENSE-APACHE): the engine `core/` is built
-on, the code adapted from it (`core/src/rows.rs`, and `ladder` in
-`core/src/lib.rs`) and its Brazilian Portuguese. See [NOTICE](NOTICE), and
-[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) for the fonts and thread
-charts it includes from other projects, each under its own license.
+The fonts and the thread charts it includes from other projects stay under
+their own licenses: see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+The text of the Apache License, Version 2.0, which some of them are under,
+is in [LICENSE-APACHE](LICENSE-APACHE).
