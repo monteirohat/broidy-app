@@ -2955,6 +2955,16 @@
         }
       }
     },
+    "Preview on its fabric": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prévia sobre o tecido"
+          }
+        }
+      }
+    },
     "Previous color": {
       "localizations": {
         "pt-BR": {

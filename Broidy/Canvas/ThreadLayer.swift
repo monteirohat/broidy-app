@@ -29,8 +29,22 @@ final class ThreadLayer {
     /// Thread has a dot where the needle goes down at each stitch.
     /// (Stitch lines have them whatever this says: they're what's shown.)
     var needlePoints = false
-    /// Thread is drawn with the light along it; or flat.
-    var realistic = true
+    /// Thread is drawn as yarn, each stitch round and lit: not here, but
+    /// by the one who draws yarn (`YarnRenderer`), who's given what
+    /// there is to draw (`yarn`) and where (`placed`). Off, it's a line
+    /// with the light along it.
+    var realistic = false
+    /// Its stitches are yarn to draw now.
+    var yarnShown: Bool {
+        realistic && view == .thread && !layer.isHidden
+    }
+    /// Where it was last shown: mm to the view's points.
+    private(set) var placed: (origin: CGPoint, scale: CGFloat) = (.zero, 1)
+    /// It was shown again: something of it may have changed.
+    var onShown: (() -> Void)?
+    /// Another number whenever its stitches are others.
+    private(set) var yarnVersion = 0
+    private var spun: (version: Int, yarn: [YarnStitch])?
     /// The object as a shape, for when shapes are what's shown: what's
     /// filled of it (mm), or the line along it and how wide that is (mm;
     /// none, as thin as a line is drawn).
@@ -88,7 +102,52 @@ final class ThreadLayer {
     /// sewing order) and its color where that isn't `thread`.
     func set(_ threads: [(stitches: ArraySlice<CGPoint>, color: UInt32?)], thread: ThreadColor) {
         whole = (threads, thread)
+        yarnVersion += 1
         lay(threads, thread: thread)
+    }
+
+    /// All its stitches as yarn, in the order they're sewn: one for each
+    /// needle point to the next of each piece of thread. (Made when
+    /// they're first asked for.)
+    var yarn: [YarnStitch] {
+        if let spun, spun.version == yarnVersion {
+            return spun.yarn
+        }
+        var yarn: [YarnStitch] = []
+        if let whole {
+            yarn.reserveCapacity(whole.threads.reduce(0) { $0 + max($1.stitches.count - 1, 0) })
+            for piece in whole.threads where piece.stitches.count >= 2 {
+                let thread = piece.color.map { ThreadColor(rgb: $0) } ?? whole.thread
+                let color = SIMD4(Float(thread.red), Float(thread.green), Float(thread.blue), 1)
+                var last = piece.stitches[piece.stitches.startIndex]
+                for point in piece.stitches.dropFirst() {
+                    // (Each stitch's twist starts where it happens to:
+                    // side by side, they aren't in step.)
+                    let seed = Float((last.x * 12.9898 + last.y * 78.233).truncatingRemainder(dividingBy: 6.2832))
+                    yarn.append(YarnStitch(
+                        from: SIMD2(Float(last.x), Float(last.y)), to: SIMD2(Float(point.x), Float(point.y)), color: color,
+                        seed: seed, width: Float(Self.threadWidth)
+                    ))
+                    last = point
+                }
+            }
+        }
+        spun = (yarnVersion, yarn)
+        return yarn
+    }
+
+    /// How many of `yarn` show: all, or those between the first `sewn`
+    /// needle points.
+    var yarnCount: Int {
+        guard let whole else { return 0 }
+        var left = sewn.map { max($0, 0) } ?? Int.max
+        var count = 0
+        for piece in whole.threads where piece.stitches.count >= 2 {
+            let taken = min(piece.stitches.count, left)
+            left -= taken
+            count += max(taken - 1, 0)
+        }
+        return count
     }
 
     /// Makes the lines to show of the pieces of thread: all of them, or
@@ -191,14 +250,18 @@ final class ThreadLayer {
     /// scales by `scale`.
     func show(under toView: CGAffineTransform, scale: CGFloat) {
         var toView = toView
+        placed = (CGPoint(x: toView.tx, y: toView.ty), scale)
+        defer { onShown?() }
         if shape.superlayer == nil {
             shape.lineCap = .round
             shape.lineJoin = .round
             layer.insertSublayer(shape, at: 0)
         }
         shape.isHidden = view != .shapes
+        // (As yarn, the thread itself is drawn elsewhere: see `realistic`.)
+        let yarn = realistic && view == .thread
         for strand in strands {
-            strand.body.isHidden = view == .shapes
+            strand.body.isHidden = view == .shapes || yarn
         }
         switch view {
         case .thread:
@@ -237,7 +300,7 @@ final class ThreadLayer {
             strand.shine.path = shown
             strand.shine.lineWidth = max(Self.threadWidth * scale * 0.3, 0.5)
             // Too far out to tell stitches apart, the shine is only noise.
-            strand.shine.isHidden = !realistic || scale < 3
+            strand.shine.isHidden = yarn || scale < 3
             strand.needles.isHidden = !dotted
             strand.needles.path = dotted ? dots[index].copy(using: &toView) : nil
         }

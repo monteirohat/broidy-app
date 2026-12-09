@@ -59,10 +59,10 @@ final class AppSettings {
         didSet { defaults.set(showsJumps, forKey: "jumps") }
     }
 
-    /// Thread is drawn as thread, with the light along it. Off, it's a
-    /// flat line as wide.
+    /// Thread is drawn as yarn: each stitch round and lit, with its
+    /// plies and its shadow. Off, it's a line with the light along it.
     var realisticThread: Bool {
-        didSet { defaults.set(!realisticThread, forKey: "flatThread") }
+        didSet { defaults.set(realisticThread, forKey: "realisticThread") }
     }
 
     /// The threads chosen lately, the latest first: a few, to offer again
@@ -140,7 +140,7 @@ final class AppSettings {
         showsRulers = defaults.bool(forKey: "rulers")
         showsNeedlePoints = defaults.bool(forKey: "needlePoints")
         showsJumps = defaults.bool(forKey: "jumps")
-        realisticThread = !defaults.bool(forKey: "flatThread")
+        realisticThread = defaults.bool(forKey: "realisticThread")
         recentThreads = (defaults.array(forKey: "recentThreads") ?? []).compactMap(ThreadColor.init(kept:))
         threadChart = defaults.string(forKey: "threadChart") ?? ThreadCharts.basic
         ownThreads = (defaults.array(forKey: "ownThreads") ?? []).compactMap(ThreadColor.init(kept:))

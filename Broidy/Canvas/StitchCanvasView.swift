@@ -327,25 +327,49 @@ final class StitchCanvasView: UIView, UIGestureRecognizerDelegate {
             for shown in layers.values {
                 shown.view = shownView
                 shown.needlePoints = needlePoints
-                shown.realistic = realistic
+                shown.realistic = asYarn
             }
             show()
         }
     }
-    /// Thread has a dot at each needle point; and it's drawn as thread,
-    /// with the light along it, or flat.
+    /// Thread has a dot at each needle point; and it's drawn as yarn,
+    /// each stitch round and lit, or as a line with the light along it.
     var needlePoints = false {
         didSet { if needlePoints != oldValue { dress() } }
     }
-    var realistic = true {
+    var realistic = false {
         didSet { if realistic != oldValue { dress() } }
+    }
+    /// What draws thread as yarn: all of it in one layer, under the
+    /// objects' own. None, on a device with nothing to draw it with:
+    /// thread is a line there, whatever's asked.
+    private let yarn = YarnRenderer()
+    private var asYarn: Bool { realistic && yarn != nil }
+    /// Something of the thread has changed since the yarn was drawn.
+    private var yarnStale = false
+
+    /// Has the yarn drawn again, once, with whatever else is about to
+    /// change on the screen.
+    private func setNeedsYarn() {
+        guard yarn != nil, !yarnStale else { return }
+        yarnStale = true
+        setNeedsLayout()
+    }
+
+    /// Draws the yarn of all the thread there is, in the order it's
+    /// sewn: the objects, the ways between them, and what's being drawn.
+    private func drawYarn() {
+        yarnStale = false
+        guard let yarn else { return }
+        yarn.fit(bounds, dots: traitCollection.displayScale)
+        yarn.draw(asYarn ? objects.compactMap { layers[$0.id] } + linkLayers + [live] : [])
     }
 
     /// Has every thread there is shown as it's now to be.
     private func dress() {
         for shown in Array(layers.values) + linkLayers + [live] {
             shown.needlePoints = needlePoints
-            shown.realistic = realistic
+            shown.realistic = asYarn
         }
         show()
         without { showLinks() }
@@ -362,7 +386,7 @@ final class StitchCanvasView: UIView, UIGestureRecognizerDelegate {
                 for shown in layers.values {
                     shown.view = shownView
                     shown.needlePoints = needlePoints
-                    shown.realistic = realistic
+                    shown.realistic = asYarn
                 }
                 endStroke(keeping: false)
                 show()
@@ -399,6 +423,7 @@ final class StitchCanvasView: UIView, UIGestureRecognizerDelegate {
             }
             while linkLayers.count < links.count {
                 let shown = ThreadLayer()
+                shown.onShown = { [weak self] in self?.setNeedsYarn() }
                 // (Over the objects: it's sewn after what it leaves.)
                 shown.layer.zPosition = 100_000
                 objectsLayer.addSublayer(shown.layer)
@@ -416,7 +441,7 @@ final class StitchCanvasView: UIView, UIGestureRecognizerDelegate {
         for (shown, link) in zip(linkLayers, links) {
             shown.view = shownView
             shown.needlePoints = needlePoints
-            shown.realistic = realistic
+            shown.realistic = asYarn
             shown.layer.isHidden = view == .shapes && played == nil || (played.map { $0 < link.at } ?? false)
             shown.show(under: toView, scale: scale)
         }
@@ -682,6 +707,7 @@ final class StitchCanvasView: UIView, UIGestureRecognizerDelegate {
         hoopLayer.shadowRadius = 10
         hoopLayer.shadowOffset = CGSize(width: 0, height: 3)
         gridLayer.fillColor = nil
+        live.onShown = { [weak self] in self?.setNeedsYarn() }
         weaveLayer.mask = weaveEdge
         weaveLayer.isHidden = true
         for layer in [paintLayer, paintLineLayer] {
@@ -791,13 +817,14 @@ final class StitchCanvasView: UIView, UIGestureRecognizerDelegate {
         aimLabel.cornerRadius = 7
         aimLabel.contentsScale = traitCollection.displayScale
         aimLabel.isHidden = true
-        for sub in [
-            hoopLayer, weaveLayer, gridLayer, axesLayer, objectsLayer, live.layer, paintLayer, paintLineLayer,
+        let subs: [CALayer?] = [
+            hoopLayer, weaveLayer, gridLayer, axesLayer, yarn?.layer, objectsLayer, live.layer, paintLayer, paintLineLayer,
             pathLayer, pathHandlesLayer, pathPointsLayer, pathEndLayer,
             selectionLayer, handlesLayer, knobLayer, bandLayer,
             nodeLineLayer, nodeArmsLayer, nodeBallsLayer, nodeDotsLayer, cutLineLayer, cutDotLayer, jumpLayer, needleLayer,
             aimShadeLayer, aimLayer, aimPointsLayer, aimDragLayer, aimLabel,
-        ] {
+        ]
+        for sub in subs.compactMap({ $0 }) {
             layer.addSublayer(sub)
         }
 
@@ -885,9 +912,10 @@ final class StitchCanvasView: UIView, UIGestureRecognizerDelegate {
                     }
                 } else {
                     shown = ThreadLayer()
+                    shown.onShown = { [weak self] in self?.setNeedsYarn() }
                     shown.view = shownView
                     shown.needlePoints = needlePoints
-                    shown.realistic = realistic
+                    shown.realistic = asYarn
                     shown.set(object)
                     shown.show(under: toView, scale: scale)
                     layers[object.id] = shown
@@ -950,6 +978,9 @@ final class StitchCanvasView: UIView, UIGestureRecognizerDelegate {
             show()
         }
         laidOutSize = bounds.size
+        if yarnStale || yarn?.layer.frame != bounds {
+            drawYarn()
+        }
     }
 
     /// mm on the cloth to points in the view.
@@ -1253,6 +1284,10 @@ final class StitchCanvasView: UIView, UIGestureRecognizerDelegate {
         CATransaction.setDisableActions(true)
         animating()
         CATransaction.commit()
+        // (Whatever it was, the thread may be shown otherwise for it.)
+        if asYarn {
+            setNeedsYarn()
+        }
     }
 
     /// Colors the cloth, and rules it in what shows on that color.

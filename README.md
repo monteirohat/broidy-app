@@ -28,12 +28,14 @@ Version 1.0.0, for iPadOS 18 or later, in English and Brazilian Portuguese.
 - **See**: the cloth as shapes, thread or stitch lines, with a grid and
   rulers, and a player that sews the design a stitch at a time. The eye in
   the corner (over the zoom bar's arrow) has the grid, a dot at each needle
-  point, the jumps between one piece of thread and the next, and thread
-  drawn as thread or flat; and what the design is previewed on: a cloth of
-  any color, plain or in one of seventeen fabrics (a T-shirt's knit, denim,
-  a towel), which change nothing that's sewn.
-- **Export**: machine files (DST, EXP, PES, JEF, VP3), a picture (PNG), and
-  an SVG that holds the whole design, which Broidy opens again.
+  point, the jumps between one piece of thread and the next, and realistic
+  thread: each stitch a round, twisted yarn with its own light and shadow,
+  where it's otherwise a line; and what the design is previewed on: a cloth
+  of any color, plain or in one of seventeen fabrics (a T-shirt's knit,
+  denim, a towel), which change nothing that's sewn.
+- **Export**: machine files (DST, EXP, PES, JEF, VP3), a picture (PNG, on
+  the fabric it's previewed on), and an SVG that holds the whole design,
+  which Broidy opens again.
 
 Designs are kept on the iPad as you work: each is there, as it was left, the
 next time the app is opened.

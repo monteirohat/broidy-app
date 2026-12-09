@@ -23,7 +23,7 @@ final class DrawingTests: XCTestCase {
             // (And no server for agents, whatever the last run left on.)
             "-mcpServer", "NO",
             // (And the cloth looked at as it is to begin with.)
-            "-needlePoints", "NO", "-jumps", "NO", "-flatThread", "NO",
+            "-needlePoints", "NO", "-jumps", "NO", "-realisticThread", "NO",
         ]
         app.launch()
     }
@@ -4836,8 +4836,8 @@ final class DrawingTests: XCTestCase {
             preset.frame.insetBy(dx: -8, dy: -8).intersects(eye.frame.union(fabric.frame)), "the bar at the bottom is under the eye's"
         )
         // As a design is to begin with: a grid, no dots, no jumps, thread
-        // as thread, and a cloth with no weave.
-        XCTAssertEqual([grid.isSelected, needles.isSelected, jumps.isSelected, realistic.isSelected], [true, false, false, true])
+        // as a line, and a cloth with no weave.
+        XCTAssertEqual([grid.isSelected, needles.isSelected, jumps.isSelected, realistic.isSelected], [true, false, false, false])
         XCTAssertEqual(fabric.value as? String, "No Fabric")
         shoot("look-open")
 
@@ -4859,13 +4859,23 @@ final class DrawingTests: XCTestCase {
             app.buttons["Zoom in"].tap()
         }
         shoot("look-needles-jumps")
-        realistic.tap()
-        XCTAssertFalse(realistic.isSelected)
-        shoot("look-flat-thread")
-        realistic.tap()
         needles.tap()
         jumps.tap()
-        XCTAssertEqual([grid.isSelected, needles.isSelected, jumps.isSelected, realistic.isSelected], [true, false, false, true])
+        shoot("look-thread-as-a-line")
+        // Realistic: thread as yarn, each stitch round and lit.
+        realistic.tap()
+        XCTAssertTrue(realistic.isSelected)
+        shoot("look-realistic-thread")
+        app.buttons["Zoom in"].tap()
+        app.buttons["Zoom in"].tap()
+        shoot("look-realistic-thread-closer")
+        app.buttons["Fit hoop to screen"].tap()
+        shoot("look-realistic-thread-whole")
+        for _ in 0..<3 {
+            app.buttons["Zoom in"].tap()
+        }
+        realistic.tap()
+        XCTAssertEqual([grid.isSelected, needles.isSelected, jumps.isSelected, realistic.isSelected], [true, false, false, false])
         XCTAssertEqual(stitchCount, sewn)
 
         // The fabric opens the ones there are: none, and seventeen, each
@@ -4907,6 +4917,19 @@ final class DrawingTests: XCTestCase {
         shoot("look-denim-close")
         app.buttons["Fit hoop to screen"].tap()
         shoot("look-denim")
+        realistic.tap()
+        shoot("look-denim-realistic")
+        realistic.tap()
+        // And none again takes it off.
+        fabric.tap()
+        XCTAssertTrue(none.waitForExistence(timeout: 5))
+        XCTAssertTrue(denim.isSelected)
+        none.tap()
+        XCTAssertTrue(none.isSelected)
+        denim.tap()
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.2)).tap()
+        XCTAssertTrue(title.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(fabric.value as? String, "Denim")
 
         // It's the design's: still its fabric the next time the app is
         // opened.
@@ -4923,15 +4946,18 @@ final class DrawingTests: XCTestCase {
         eye.tap()
         XCTAssertTrue(fabric.waitForExistence(timeout: 5))
         XCTAssertEqual(fabric.value as? String, "Denim")
-        // And none again takes it off.
-        fabric.tap()
-        XCTAssertTrue(denim.waitForExistence(timeout: 5))
-        XCTAssertTrue(denim.isSelected)
-        none.tap()
-        XCTAssertTrue(none.isSelected)
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.2)).tap()
-        XCTAssertTrue(title.waitForNonExistence(timeout: 5))
-        XCTAssertEqual(fabric.value as? String, "No Fabric")
+
+        // The picture exported has the fabric behind the stitches: the
+        // export says so, and writes it.
+        app.buttons["Export"].tap()
+        XCTAssertTrue(app.navigationBars["Export"].waitForExistence(timeout: 5), "the export didn't open")
+        let picture = app.buttons["export-png"]
+        XCTAssertTrue(picture.label.contains("Preview on its fabric"), picture.label)
+        picture.tap()
+        let files = app.buttons["export-files"]
+        XCTAssertEqual(files.label, "Export 2 files")
+        files.tap()
+        XCTAssertTrue(app.otherElements["ActivityListView"].waitForExistence(timeout: 10), "nothing to share the files by")
     }
 
     func testADesignIsStillThereTheNextTimeTheAppIsOpened() {

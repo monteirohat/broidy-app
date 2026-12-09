@@ -82,10 +82,10 @@ struct CanvasView: UIViewRepresentable {
     var onAimTap: (CGPoint, CGFloat) -> Void = { _, _ in }
     /// How what's on the cloth is shown.
     var view = ClothView.thread
-    /// Thread has a dot at each needle point; and it's drawn as thread,
-    /// or flat.
+    /// Thread has a dot at each needle point; and it's drawn as yarn,
+    /// or as a line.
     var needlePoints = false
-    var realistic = true
+    var realistic = false
     /// How many stitches of it show, while the player sews it: all, with
     /// none said.
     var played: Int?

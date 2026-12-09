@@ -92,7 +92,9 @@ final class WeaveTiles {
         return image
     }
 
-    private static func image(_ places: Data, side: Int) -> CGImage? {
+    /// A tile as a picture: `places` as the engine gives them, `side` a
+    /// side.
+    static func image(_ places: Data, side: Int) -> CGImage? {
         guard side > 0, places.count == side * side * 4, let provider = CGDataProvider(data: places as CFData),
               let space = CGColorSpace(name: CGColorSpace.sRGB)
         else { return nil }

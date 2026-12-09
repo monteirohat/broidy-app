@@ -83,7 +83,9 @@ struct ExportSheet: View {
                     .font(.system(.headline, design: .monospaced).weight(.bold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
-                Text(format.caption)
+                // (The picture has the design's fabric behind it, if it's
+                // previewed on one.)
+                Text(format == .png && model.weave != nil ? "Preview on its fabric" : format.caption)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.leading)

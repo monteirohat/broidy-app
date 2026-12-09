@@ -74,7 +74,7 @@ extension DesignModel {
         let files: [(String, Data)]
         switch format {
         case .png:
-            files = [("png", DesignPicture.png(of: objects.filter { !$0.hidden }) ?? Data())]
+            files = [("png", DesignPicture.png(of: objects.filter { !$0.hidden }, on: weave, cloth: cloth) ?? Data())]
         case .svg:
             let drawing = exportSvg(name: exportName, hoopW: hoop.width, hoopH: hoop.height, objects: sewn)
             files = [("svg", Data(drawing.utf8))]
@@ -103,24 +103,44 @@ extension DesignModel {
     }
 }
 
-/// A picture of a design's stitches, with nothing behind them.
+/// A picture of a design's stitches: with nothing behind them, or on the
+/// fabric the design is previewed on.
 enum DesignPicture {
     /// How many pixels a mm, and the most there are a side.
     private static let pixelsAMm: CGFloat = 20
     private static let mostPixels: CGFloat = 4096
 
-    static func png(of objects: [StitchObject]) -> Data? {
+    /// `weave`: the fabric behind them, in the color of `cloth`, at its
+    /// true size and with more of it round them; none, nothing behind.
+    static func png(of objects: [StitchObject], on weave: Weave? = nil, cloth: Cloth = .natural) -> Data? {
         let box = objects.reduce(CGRect.null) { $0.union($1.bounds) }
         guard !box.isNull, box.width > 0 || box.height > 0 else { return nil }
-        let margin: CGFloat = 2
+        let margin: CGFloat = weave == nil ? 2 : 6
         let whole = box.insetBy(dx: -margin, dy: -margin)
         let scale = min(pixelsAMm, mostPixels / max(whole.width, whole.height))
         let size = CGSize(width: (whole.width * scale).rounded(.up), height: (whole.height * scale).rounded(.up))
         let format = UIGraphicsImageRendererFormat()
-        format.opaque = false
+        format.opaque = weave != nil
         format.scale = 1
+        // The fabric's tile, as fine as the picture is: laid from the
+        // middle of the hoop, as it is on the cloth.
+        let tile = weave.flatMap { weave -> CGImage? in
+            let side = max(Int((Weave.repeatLength * scale).rounded()), 1)
+            return WeaveTiles.image(previewFabricTile(key: weave.key, rgb: cloth.rgb, side: UInt32(side)), side: side)
+        }
         return UIGraphicsImageRenderer(size: size, format: format).pngData { context in
             let page = context.cgContext
+            if weave != nil {
+                page.saveGState()
+                if let tile {
+                    page.setPatternPhase(CGSize(width: -whole.minX * scale, height: -whole.minY * scale))
+                    UIColor(patternImage: UIImage(cgImage: tile, scale: 1, orientation: .up)).setFill()
+                } else {
+                    cloth.uiColor.setFill()
+                }
+                page.fill(CGRect(origin: .zero, size: size))
+                page.restoreGState()
+            }
             page.setLineCap(.round)
             page.setLineJoin(.round)
             page.setLineWidth(max(ThreadLayer.threadWidth * scale, 1))
