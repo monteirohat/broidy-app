@@ -2,7 +2,7 @@ import SwiftUI
 import BroidyCore
 
 /// About Broidy: which version this is, of the app and of the engine it
-/// sews with; where its home is; and whose work it's built on.
+/// sews with; and where its home is.
 struct AboutSheet: View {
     @Environment(\.dismiss) private var dismiss
 
@@ -47,12 +47,6 @@ struct AboutSheet: View {
                 } header: {
                     Text("Help")
                 }
-                Section("Acknowledgements") {
-                    credit("pyembroidery", "How the machines' files are laid out, and the Brother and Janome thread charts. MIT License.")
-                    credit("Respira", "The Brother threads' catalog numbers. Apache License 2.0.")
-                    credit("libembroidery", "The Isacord, Sulky and Robison-Anton thread charts. zlib License.")
-                    credit("Lettering fonts", "SIL Open Font License 1.1, Apache License 2.0 and the Hershey fonts' terms.")
-                }
             }
             .navigationTitle("About Broidy")
             .navigationBarTitleDisplayMode(.inline)
@@ -91,15 +85,5 @@ struct AboutSheet: View {
             }
             .accessibilityIdentifier(identifier)
         }
-    }
-
-    private func credit(_ name: LocalizedStringKey, _ what: LocalizedStringKey) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(name)
-            Text(what)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-        }
-        .padding(.vertical, 2)
     }
 }

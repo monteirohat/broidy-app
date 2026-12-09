@@ -208,21 +208,29 @@ pub fn export_svg(name: String, hoop_w: f64, hoop_h: f64, objects: Vec<ExportObj
     let mut design = Design::new(name);
     design.hoop = Hoop::new(w, h);
     for object in &objects {
-        let Some(mut drawn) = object_of(object, &mut design) else {
-            continue;
-        };
-        drawn.name = object.name.clone();
-        drawn.thread = color_of(object.thread);
-        // (Where it's sewn from is the planner's to say, of a design.)
-        drawn.start = None;
-        // What the thread does after it.
-        match object.after {
-            AfterSewn::Trim => drawn.trim_after = true,
-            AfterSewn::Jump => drawn.carry_after = Some(Carry::Jump),
-            AfterSewn::Run => drawn.carry_after = Some(Carry::Run),
-            AfterSewn::Stop => drawn.stop_after = true,
+        if let Some(drawn) = kept_object(object, &mut design) {
+            design.add(drawn);
         }
-        design.add(drawn);
     }
     broidy_engine::io::design_to_svg(&design)
+}
+
+/// An object as a design of the engine's keeps it: drawn as it was made,
+/// called what it's called, in its thread, and saying what the thread
+/// does after it. (A photo's picture goes into `design` with it.) None,
+/// of nothing drawn.
+pub(crate) fn kept_object(object: &ExportObject, design: &mut Design) -> Option<Object> {
+    let mut drawn = object_of(object, design)?;
+    drawn.name = object.name.clone();
+    drawn.thread = color_of(object.thread);
+    // (Where it's sewn from is the planner's to say, of a design.)
+    drawn.start = None;
+    // What the thread does after it.
+    match object.after {
+        AfterSewn::Trim => drawn.trim_after = true,
+        AfterSewn::Jump => drawn.carry_after = Some(Carry::Jump),
+        AfterSewn::Run => drawn.carry_after = Some(Carry::Run),
+        AfterSewn::Stop => drawn.stop_after = true,
+    }
+    Some(drawn)
 }

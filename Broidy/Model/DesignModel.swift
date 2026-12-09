@@ -958,6 +958,81 @@ final class DesignModel: Identifiable {
         return made
     }
 
+    // MARK: An agent's changes
+
+    /// A number that's another whenever the design has changed.
+    var revision: UInt64 {
+        edited.timeIntervalSinceReferenceDate.bitPattern
+    }
+
+    /// The design as an agent is told of it: every object there is, in
+    /// the order they're sewn, and the revision that's of.
+    var told: McpRead {
+        McpRead(
+            name: name, hoopW: hoop.width, hoopH: hoop.height, revision: revision,
+            objects: objects.map {
+                McpObject(id: $0.id.uuidString, hidden: $0.hidden, locked: $0.locked, object: Stitcher.exported($0))
+            }
+        )
+    }
+
+    /// Has the design be what an agent made of it: each object one there
+    /// is, as it was (but for its name, and whether it's hidden or
+    /// locked), or a new one, sewn as one read from a drawing is. One
+    /// change, to undo. What each of them goes by now, in their order
+    /// (empty, of one there was nothing to sew of). Not done, of a
+    /// design that's changed since the agent read it.
+    func apply(_ change: McpChange) -> [String]? {
+        guard change.revision == revision else { return nil }
+        var made: [StitchObject] = []
+        var ids: [String] = []
+        for part in change.parts {
+            if let kept = part.kept {
+                guard var object = objects.first(where: { $0.id.uuidString == kept }) else { return nil }
+                let named = part.name.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !named.isEmpty {
+                    object.name = named
+                }
+                (object.hidden, object.locked) = (part.hidden, part.locked)
+                made.append(object)
+                ids.append(kept)
+            } else if let opened = part.opened {
+                guard var object = sewn(OpenedDesign(hoop: nil, objects: [opened]), among: objects + made).first else {
+                    ids.append("")
+                    continue
+                }
+                // A text turned, or turned over: set again as it is.
+                if object.text != nil, part.turned != 0 || part.mirrored {
+                    object.angle = Double(part.turned)
+                    object.mirroredAcross = part.mirrored
+                    object = object.resewn() ?? object
+                }
+                (object.hidden, object.locked) = (part.hidden, part.locked)
+                made.append(object)
+                ids.append(object.id.uuidString)
+            } else {
+                return nil
+            }
+        }
+        if made != objects {
+            self.change { objects = made }
+        }
+        let hoop = Hoop(width: change.hoopW, height: change.hoopH)
+        if hoop.isValid {
+            setHoop(hoop)
+        }
+        return ids
+    }
+
+    /// Takes back the last change, for an agent: a change to what's on
+    /// the cloth, and not a point of a line still being drawn. False:
+    /// there's none.
+    func undoLast() -> Bool {
+        guard column.isEmpty, path.isEmpty, !past.isEmpty else { return false }
+        undo()
+        return true
+    }
+
     // MARK: Photos
 
     /// Puts a photo in the middle of the hoop, `width` mm wide, sewn as
@@ -1893,11 +1968,18 @@ final class DesignModel: Identifiable {
 
     /// Sets the text in hand (or the next one) in a font. One made for
     /// embroidery is drawn as single lines, with nothing to fill: it's
-    /// sewn as a running stitch.
+    /// sewn as a running stitch. Back in a font of outlines from one of
+    /// those, it's sewn as satin again. (A run that was chosen for a
+    /// font of outlines stays, in another of them.)
     func setLetteringFont(_ family: String) {
+        let wasLines = Lettering.isEmbroidery(lettering.family)
         setLettering { $0.font = family }
-        if Lettering.isEmbroidery(family), letteringKind == .satin || letteringKind == .fill {
-            setLetteringKind(.running)
+        if Lettering.isEmbroidery(family) {
+            if letteringKind == .satin || letteringKind == .fill {
+                setLetteringKind(.running)
+            }
+        } else if wasLines, letteringKind == .running {
+            setLetteringKind(.satin)
         }
     }
 

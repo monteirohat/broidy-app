@@ -52,12 +52,15 @@ final class Library {
         store?.keepAll()
     }
 
-    /// Makes a design and opens it.
+    /// Makes a design and opens it (or, made by an agent, leaves what's
+    /// on the screen there).
     @discardableResult
-    func create(name: String, hoop: Hoop, unit: LengthUnit) -> DesignModel {
+    func create(name: String, hoop: Hoop, unit: LengthUnit, opening: Bool = true) -> DesignModel {
         let design = DesignModel(name: name, hoop: hoop, unit: unit)
         designs.insert(design, at: 0)
-        open = design
+        if opening {
+            open = design
+        }
         keep(design)
         return design
     }

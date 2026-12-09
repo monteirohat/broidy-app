@@ -4,8 +4,10 @@ import SwiftUI
 struct HomeView: View {
     let library: Library
     let settings: AppSettings
+    let agents: AgentServer
     @State private var startingDesign = false
     @State private var showingSettings = false
+    @State private var showingAgents = false
     @State private var showingAbout = false
     /// Choosing a drawing among the tablet's files, to open as a design.
     @State private var choosingFile = false
@@ -39,6 +41,9 @@ struct HomeView: View {
         }
         .sheet(isPresented: $showingAbout) {
             AboutSheet()
+        }
+        .sheet(isPresented: $showingAgents) {
+            AgentSheet(agents: agents)
         }
         // (The editor's own: the same files, written the same way.)
         .sheet(item: $exporting) { design in
@@ -105,6 +110,9 @@ struct HomeView: View {
             .accessibilityLabel("About Broidy")
             .accessibilityIdentifier("about-app")
             Spacer(minLength: 0)
+            // The MCP server, for an agent to draw here: lit while it runs.
+            BarButton("MCP Server", symbol: "powerplug", isOn: agents.state == .running) { showingAgents = true }
+                .accessibilityIdentifier("mcp-server")
             BarButton("Settings", symbol: "gearshape") { showingSettings = true }
             // The export the editor has, from here: of the only design
             // there is, or of the one chosen among them.
@@ -511,5 +519,6 @@ nonisolated struct ZigzagWave: Shape {
 }
 
 #Preview {
-    HomeView(library: Library(store: nil), settings: AppSettings())
+    let (library, settings) = (Library(store: nil), AppSettings())
+    HomeView(library: library, settings: settings, agents: AgentServer(library: library, settings: settings))
 }

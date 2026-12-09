@@ -20,6 +20,8 @@ final class DrawingTests: XCTestCase {
             "-exportFormats", "(dst)",
             // (And none of the designs the last run left behind.)
             "-freshDesigns",
+            // (And no server for agents, whatever the last run left on.)
+            "-mcpServer", "NO",
         ]
         app.launch()
     }
@@ -3183,8 +3185,34 @@ final class DrawingTests: XCTestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
         XCTAssertEqual(app.buttons["Font"].value as? String, "Hershey Sans")
         XCTAssertTrue(stitch.buttons["Run"].isSelected)
-        XCTAssertLessThan(stitchCount - line, word / 2)
+        let inLines = stitchCount - line
+        XCTAssertLessThan(inLines, word / 2)
         shoot("lettering-font")
+        // Back in a font of outlines, picked among the satin ones, it's
+        // sewn as satin again; and from there on, a run that's asked for
+        // stays, whichever of them it's set in.
+        func set(in font: String, of kind: String) {
+            app.buttons["Font"].tap()
+            XCTAssertTrue(kinds.buttons[kind].waitForExistence(timeout: 5), "no fonts to pick")
+            kinds.buttons[kind].tap()
+            // (Looked for by its name: the list is longer than what shows.)
+            search.tap()
+            search.typeText(font)
+            let named = app.buttons["font-\(font)"]
+            XCTAssertTrue(named.waitForExistence(timeout: 5), "no \(font) among the \(kind) fonts")
+            named.tap()
+            XCTAssertTrue(named.waitForNonExistence(timeout: 5))
+            XCTAssertEqual(app.buttons["Font"].value as? String, font)
+        }
+        set(in: "Bebas Neue", of: "Satin")
+        XCTAssertTrue(stitch.buttons["Satin"].isSelected, "a satin font, sewn as a run")
+        XCTAssertGreaterThan(stitchCount - line, inLines * 2)
+        stitch.buttons["Run"].tap()
+        set(in: "Oswald", of: "Satin")
+        XCTAssertTrue(stitch.buttons["Run"].isSelected, "the run that was asked for is gone")
+        set(in: "Hershey Sans", of: "Run")
+        XCTAssertTrue(stitch.buttons["Run"].isSelected)
+        XCTAssertEqual(stitchCount - line, inLines)
 
         // Put on a path: the next thing tapped. The line isn't sewn any
         // more; the text goes along it, and can be taken off again.
@@ -4440,19 +4468,167 @@ final class DrawingTests: XCTestCase {
         XCTAssertNotNil(row("about-engine").range(of: #"Engine.*Broidy \d+\.\d+\.\d+ \([0-9a-f]{7}\+?\)"#, options: .regularExpression), row("about-engine"))
         XCTAssertNotNil(row("about-system").range(of: #"System.*\d+"#, options: .regularExpression), row("about-system"))
         XCTAssertTrue(app.staticTexts["Draw embroidery on an iPad."].exists)
-        shoot("about")
-        // Further down: where there's help, and whose work it's built on.
-        app.collectionViews.firstMatch.swipeUp()
         // Where there's help: the app's home.
         XCTAssertTrue(row("about-app-github").contains("Broidy on GitHub"), row("about-app-github"))
-        XCTAssertTrue(app.staticTexts["Acknowledgements"].exists || app.staticTexts["ACKNOWLEDGEMENTS"].exists)
-        for name in ["pyembroidery", "Respira", "libembroidery", "Lettering fonts"] {
-            XCTAssertTrue(app.staticTexts[name].exists, "no word of \(name)")
-        }
-        shoot("about-thanks")
+        shoot("about")
         app.buttons["Done"].tap()
         XCTAssertTrue(about.waitForNonExistence(timeout: 5))
         XCTAssertTrue(mark.exists)
+    }
+
+    func testThePlugOnTheStartScreenIsTheServerAnAgentDrawsThrough() {
+        // A design with something in it, and its stitches counted.
+        app.terminate()
+        app.launchArguments += ["-demo", "-mcpCode", "uitestcode123456"]
+        app.launch()
+        XCTAssertTrue(app.buttons["Designs"].waitForExistence(timeout: 5), "the editor didn't open")
+        let drawn = stitchCount
+        app.buttons["Designs"].tap()
+
+        // The plug, beside the settings: not lit, with the server off.
+        let plug = app.buttons["mcp-server"]
+        XCTAssertTrue(plug.waitForExistence(timeout: 5), "no plug on the start screen")
+        XCTAssertEqual(plug.label, "MCP Server")
+        XCTAssertFalse(plug.isSelected)
+        XCTAssertLessThanOrEqual(plug.frame.maxX, app.buttons["Settings"].frame.minX + 1)
+        XCTAssertEqual(plug.frame.midY, app.buttons["Settings"].frame.midY, accuracy: 1)
+        shoot("home-plug")
+        plug.tap()
+        let sheet = app.navigationBars["MCP Server"]
+        XCTAssertTrue(sheet.waitForExistence(timeout: 5), "tapped, it opens nothing")
+        let state = app.staticTexts["mcp-state"]
+        XCTAssertEqual(state.label, "Stopped")
+        let address = app.staticTexts["mcp-address"]
+        XCTAssertFalse(address.exists, "an address, with the server off")
+        // The tools an agent is offered are there to read, on or off.
+        let tools = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Tools ('")).firstMatch
+        XCTAssertTrue(tools.exists, "nothing says how many tools there are")
+        shoot("mcp-off")
+
+        // On: where it's reached, and how to have an agent connect.
+        app.switches["mcp-on"].switches.firstMatch.tap()
+        XCTAssertTrue(address.waitForExistence(timeout: 5), "on, and no address")
+        XCTAssertNotNil(
+            address.label.range(of: #"^http://\d+\.\d+\.\d+\.\d+:7265/mcp/uitestcode123456$"#, options: .regularExpression),
+            address.label
+        )
+        XCTAssertTrue(state.waitForLabel("Running"), state.label)
+        XCTAssertEqual(app.staticTexts["mcp-claude-code"].label, "claude mcp add --transport http broidy \(address.label)")
+        XCTAssertTrue(app.staticTexts["mcp-entry"].label.contains("\"url\": \"\(address.label)\""))
+        XCTAssertTrue(app.buttons["mcp-address-copy"].exists)
+        XCTAssertTrue(app.staticTexts["No agent has connected since Broidy opened."].exists)
+        XCTAssertTrue(reach(app.staticTexts["No tool calls yet."]).exists)
+        shoot("mcp-on")
+
+        // An agent, as one on this network: it's answered at that address
+        // and nowhere else.
+        // (Asked and waited for: the test goes on when it's answered.
+        // Status 0: nobody answered.)
+        func ask(_ message: [String: Any], at code: String = "uitestcode123456") -> (status: Int, said: [String: Any]) {
+            var request = URLRequest(url: URL(string: "http://127.0.0.1:7265/mcp/\(code)")!)
+            request.httpMethod = "POST"
+            request.httpBody = try? JSONSerialization.data(withJSONObject: message)
+            request.timeoutInterval = 30
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.setValue("ui-test/1", forHTTPHeaderField: "User-Agent")
+            let answered = Answered()
+            let done = DispatchSemaphore(value: 0)
+            URLSession.shared.dataTask(with: request) { data, response, _ in
+                answered.status = (response as? HTTPURLResponse)?.statusCode ?? 0
+                answered.body = data ?? Data()
+                done.signal()
+            }.resume()
+            done.wait()
+            let said = (try? JSONSerialization.jsonObject(with: answered.body)) as? [String: Any] ?? [:]
+            return (answered.status, said)
+        }
+        func call(_ tool: String, _ arguments: [String: Any]) -> [String: Any] {
+            let message: [String: Any] = [
+                "jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": ["name": tool, "arguments": arguments],
+            ]
+            let answer = ask(message)
+            XCTAssertEqual(answer.status, 200)
+            let result = answer.said["result"] as? [String: Any] ?? [:]
+            let blocks = result["content"] as? [[String: Any]] ?? []
+            let text = blocks.first { $0["type"] as? String == "text" }?["text"] as? String ?? ""
+            XCTAssertEqual(result["isError"] as? Bool, false, "\(tool): \(text)")
+            return (try? JSONSerialization.jsonObject(with: Data(text.utf8))) as? [String: Any] ?? [:]
+        }
+        let hello: [String: Any] = [
+            "jsonrpc": "2.0", "id": 1, "method": "initialize",
+            "params": [
+                "protocolVersion": "2025-06-18", "capabilities": [String: Any](),
+                "clientInfo": ["name": "ui-test", "version": "1"],
+            ],
+        ]
+        let greeted = ask(hello)
+        XCTAssertEqual(greeted.status, 200)
+        let server = (greeted.said["result"] as? [String: Any])?["serverInfo"] as? [String: Any]
+        XCTAssertEqual(server?["name"] as? String, "broidy")
+        let elsewhere = ask(hello, at: "someothercode1234")
+        XCTAssertEqual(elsewhere.status, 404)
+
+        // It's told of the design there is, and draws in it.
+        let designs = call("list_designs", [:])["designs"] as? [[String: Any]] ?? []
+        XCTAssertEqual(designs.count, 1)
+        XCTAssertEqual(designs.first?["name"] as? String, "Demo")
+        XCTAssertEqual(designs.first?["objects"] as? Int, 3)
+        let added = call("add_shape", [
+            "design": "Demo", "shape": ["kind": "circle", "radius": 8, "center": [0, 0]],
+            "stitch": ["kind": "fill"], "thread": "#c8102e", "name": "dot",
+        ])
+        let objects = added["objects"] as? [[String: Any]] ?? []
+        XCTAssertEqual(objects.first?["kind"] as? String, "fill")
+        let seen = call("get_design", ["design": "Demo"])
+        XCTAssertEqual((seen["objects"] as? [[String: Any]])?.count, 4)
+
+        // Who called, and what they did, is there to see.
+        let client = app.descendants(matching: .any)["mcp-client"]
+        XCTAssertTrue(reach(client).label.contains("ui-test 1"), client.label)
+        let calls = app.descendants(matching: .any).matching(identifier: "mcp-call")
+        XCTAssertTrue(reach(calls.firstMatch).exists)
+        XCTAssertEqual(calls.count, 3)
+        XCTAssertTrue(calls.element(boundBy: 0).label.contains("get_design"), calls.element(boundBy: 0).label)
+        XCTAssertTrue(calls.element(boundBy: 1).label.contains("add_shape"))
+        XCTAssertTrue(calls.element(boundBy: 1).label.contains("Demo"))
+        let counts = app.staticTexts["mcp-counts"]
+        XCTAssertTrue(counts.label.contains("3 calls"), counts.label)
+        XCTAssertTrue(counts.label.contains("4 requests"), counts.label)
+        shoot("mcp-activity")
+        reach(tools).tap()
+        XCTAssertTrue(reach(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'list_designs'")).firstMatch).exists)
+        shoot("mcp-tools")
+        app.buttons["Done"].tap()
+        XCTAssertTrue(sheet.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(plug.isSelected, "the plug isn't lit, with the server running")
+
+        // What the agent drew is in the design: one change, to undo.
+        let card = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Demo'")).firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        card.tap()
+        XCTAssertTrue(app.buttons["Layers"].waitForExistence(timeout: 5), "the editor didn't open")
+        XCTAssertGreaterThan(stitchCount, drawn + 100)
+        app.buttons["Layers"].tap()
+        XCTAssertTrue(layer("dot").waitForExistence(timeout: 5), "no dot among the objects")
+        app.buttons["Layers"].tap()
+        shoot("mcp-drawn")
+        // And with the design in front, what it does next shows at once.
+        _ = call("remove_objects", ["design": "Demo", "ids": [(objects.first?["id"] as? Int) ?? 0]])
+        XCTAssertEqual(stitchCount, drawn)
+        app.buttons["Undo"].tap()
+        XCTAssertGreaterThan(stitchCount, drawn + 100)
+        app.buttons["Undo"].tap()
+        XCTAssertEqual(stitchCount, drawn)
+
+        // Off again: nobody is answered.
+        app.buttons["Designs"].tap()
+        plug.tap()
+        app.switches["mcp-on"].switches.firstMatch.tap()
+        XCTAssertTrue(state.waitForLabel("Stopped"), state.label)
+        XCTAssertFalse(address.exists)
+        app.buttons["Done"].tap()
+        XCTAssertFalse(plug.isSelected)
+        XCTAssertEqual(ask(hello).status, 0, "answered, with the server off")
     }
 
     func testADesignIsStillThereTheNextTimeTheAppIsOpened() {
@@ -5143,5 +5319,19 @@ final class DrawingTests: XCTestCase {
         tap(CGVector(dx: 0.22, dy: 0.88))
         app.buttons["Select"].tap()
         XCTAssertFalse(layer("Satin 3").exists, "one pair is no column")
+    }
+}
+
+/// What a request was answered with, kept for the test that waits for it.
+private final class Answered: @unchecked Sendable {
+    var status = 0
+    var body = Data()
+}
+
+private extension XCUIElement {
+    /// Waits for it to say `label`: whether it did, in a few seconds.
+    func waitForLabel(_ label: String) -> Bool {
+        let says = NSPredicate(format: "label == %@", label)
+        return XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: says, object: self)], timeout: 5) == .completed
     }
 }

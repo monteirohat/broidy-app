@@ -244,7 +244,7 @@ fn text_of(lettering: &Lettering) -> Option<TextSettings> {
 
 /// What's read of one object of the drawing: an object here, or several
 /// (each part of what a fill covers, each line of a path).
-fn read(object: &Object, images: &[Image], out: &mut Vec<OpenedObject>) {
+pub(crate) fn read(object: &Object, images: &[Image], out: &mut Vec<OpenedObject>) {
     let made = |settings: StitchSettings, line: Vec<u8>, closed: bool| OpenedObject {
         name: object.name.clone(),
         thread: thread_of(object.thread),

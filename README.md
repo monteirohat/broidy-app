@@ -64,12 +64,32 @@ next time the app is opened.
   <img src="docs/media/designs.png" alt="The start screen with two designs, each with a picture of its stitches, its hoop and when it was last changed" width="600">
 </p>
 
+## With an agent
+
+Broidy has an [MCP](https://modelcontextprotocol.io) server in it, so an
+agent (Claude Code, or any program that speaks MCP over HTTP) can draw in
+the designs on the iPad: list them, start one, add shapes and text, move
+and change what's there, have a design checked and look at its stitches.
+What it does shows in the app at once, each change one that Undo takes
+back.
+
+It's off until you turn it on: the plug on the start screen opens it, with
+the address to give the agent and the command that adds it to Claude Code.
+The agent has to be on the same network as the iPad, and Broidy has to be
+open. The address ends in a code that's the iPad's own; anyone on the
+network who has the address can change the designs while the server is on,
+and what's sent isn't encrypted, so turn it on only on a network you trust.
+
+An object an agent changes is made again from its outline: a satin drawn by
+the pen's pressure, a border or a sashiko comes back as plain stitches.
+What the agent leaves alone stays exactly as it was.
+
 ## How it's put together
 
 | Folder | What's in it |
 |---|---|
 | `Broidy/` | The app: SwiftUI, with a UIKit canvas that reads the pen. |
-| `core/` | A small Rust crate over the Broidy engine: what's drawn and how to sew it in, needle points and machine files out. |
+| `core/` | A small Rust crate over the Broidy engine: what's drawn and how to sew it in, needle points and machine files out; and the designs as an agent's tools see them. |
 | `Packages/BroidyCore/` | The engine as Xcode sees it. Built by `scripts/build-core.sh`, not kept in git. |
 | `BroidyUITests/` | Tests that draw on the canvas in the simulator. |
 | `docs/media/` | The pictures and films in this README. |
@@ -83,8 +103,8 @@ You need Xcode 26 or later (it is built with 27.2) and Rust with the iOS targets
 rustup target add aarch64-apple-ios aarch64-apple-ios-sim
 ```
 
-`core/` is built on the Broidy engine, which it looks for in a `broidy`
-folder beside this one (`core/Cargo.toml` says where): check that
+`core/` is built on the Broidy engine and its MCP server, which it looks
+for in a `broidy` folder beside this one (`core/Cargo.toml` says where): check that
 repository out there first.
 
 Build the engine once, and again whenever `core/` or the engine changes:

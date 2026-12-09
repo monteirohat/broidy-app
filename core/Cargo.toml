@@ -34,6 +34,9 @@ png = "0.18"
 # The engine: Broidy's own, from the broidy repository checked out beside
 # this one.
 broidy-engine = { path = "../../broidy/engine" }
+# And its MCP server, for an agent to work on the designs here (the
+# fonts are the app's own: it comes without the server's).
+broidy-mcp = { path = "../../broidy/mcp", default-features = false }
 
 [profile.release]
 lto = "thin"

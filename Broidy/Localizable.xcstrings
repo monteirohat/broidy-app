@@ -11,6 +11,16 @@
         }
       }
     },
+    "%lld calls · %lld requests": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld chamadas · %2$lld requisições"
+          }
+        }
+      }
+    },
     "%lld colors": {
       "localizations": {
         "en": {
@@ -151,12 +161,12 @@
         }
       }
     },
-    "Acknowledgements": {
+    "Activity": {
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Agradecimentos"
+            "value": "Atividade"
           }
         }
       }
@@ -187,6 +197,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Adicionar ao design"
+          }
+        }
+      }
+    },
+    "Address": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Endereço"
           }
         }
       }
@@ -844,6 +864,16 @@
         }
       }
     },
+    "Clients": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clientes"
+          }
+        }
+      }
+    },
     "Close": {
       "localizations": {
         "pt-BR": {
@@ -924,6 +954,16 @@
         }
       }
     },
+    "Connect": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conectar"
+          }
+        }
+      }
+    },
     "Contour": {
       "localizations": {
         "pt-BR": {
@@ -954,12 +994,32 @@
         }
       }
     },
+    "Copied": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiado"
+          }
+        }
+      }
+    },
     "Copy": {
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
             "value": "Copiar"
+          }
+        }
+      }
+    },
+    "Couldn't start: %@": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não iniciou: %@"
           }
         }
       }
@@ -1384,6 +1444,16 @@
         }
       }
     },
+    "Failed": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Falhou"
+          }
+        }
+      }
+    },
     "File…": {
       "localizations": {
         "pt-BR": {
@@ -1762,16 +1832,6 @@
         }
       }
     },
-    "How the machines' files are laid out, and the Brother and Janome thread charts. MIT License.": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Como são os arquivos das máquinas, e as tabelas de linhas Brother e Janome. Licença MIT."
-          }
-        }
-      }
-    },
     "Hummingbird": {
       "localizations": {
         "pt-BR": {
@@ -1972,22 +2032,22 @@
         }
       }
     },
+    "Lets an agent on a computer on this network draw in your designs, while Broidy is open. Every call is one undo step.": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permite que um agente em um computador desta rede desenhe nos seus bordados, enquanto o Broidy estiver aberto. Cada chamada é um passo de desfazer."
+          }
+        }
+      }
+    },
     "Lettering": {
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
             "value": "Letras"
-          }
-        }
-      }
-    },
-    "Lettering fonts": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fontes de letras"
           }
         }
       }
@@ -2078,6 +2138,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Manual %lld"
+          }
+        }
+      }
+    },
+    "MCP Server": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Servidor MCP"
           }
         }
       }
@@ -2283,6 +2353,16 @@
         }
       }
     },
+    "No agent has connected since Broidy opened.": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nenhum agente se conectou desde que o Broidy foi aberto."
+          }
+        }
+      }
+    },
     "No shape found": {
       "localizations": {
         "pt-BR": {
@@ -2299,6 +2379,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nenhuma linha encontrada"
+          }
+        }
+      }
+    },
+    "No tool calls yet.": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nenhuma chamada de ferramenta ainda."
           }
         }
       }
@@ -2460,6 +2550,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Original"
+          }
+        }
+      }
+    },
+    "Other clients": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Outros clientes"
           }
         }
       }
@@ -2937,6 +3037,16 @@
         }
       }
     },
+    "Running": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Em execução"
+          }
+        }
+      }
+    },
     "Running Stitch": {
       "localizations": {
         "pt-BR": {
@@ -3227,16 +3337,6 @@
         }
       }
     },
-    "SIL Open Font License 1.1, Apache License 2.0 and the Hershey fonts' terms.": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "SIL Open Font License 1.1, Licença Apache 2.0 e os termos das fontes Hershey."
-          }
-        }
-      }
-    },
     "Single": {
       "localizations": {
         "pt-BR": {
@@ -3387,6 +3487,16 @@
         }
       }
     },
+    "Starting…": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iniciando…"
+          }
+        }
+      }
+    },
     "Stitch": {
       "localizations": {
         "pt-BR": {
@@ -3477,6 +3587,16 @@
         }
       }
     },
+    "Stopped": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parado"
+          }
+        }
+      }
+    },
     "Stops": {
       "localizations": {
         "pt-BR": {
@@ -3503,6 +3623,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Endireitar"
+          }
+        }
+      }
+    },
+    "Streamable HTTP. Anyone on this network who has the address can change your designs: give it only to your own agent.": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Streamable HTTP. Quem estiver nesta rede e tiver o endereço pode alterar seus bordados: passe-o só para o seu próprio agente."
           }
         }
       }
@@ -3628,26 +3758,6 @@
         }
       }
     },
-    "The Brother threads' catalog numbers. Apache License 2.0.": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Os números de catálogo das linhas Brother. Licença Apache 2.0."
-          }
-        }
-      }
-    },
-    "The Isacord, Sulky and Robison-Anton thread charts. zlib License.": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "As tabelas de linhas Isacord, Sulky e Robison-Anton. Licença zlib."
-          }
-        }
-      }
-    },
     "The design couldn't be exported.": {
       "localizations": {
         "pt-BR": {
@@ -3714,6 +3824,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Não foi possível abrir este arquivo."
+          }
+        }
+      }
+    },
+    "This iPad isn't on a network. Join the Wi-Fi your computer is on.": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este iPad não está em uma rede. Entre no Wi-Fi em que o seu computador está."
           }
         }
       }
@@ -3804,6 +3924,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tolerância"
+          }
+        }
+      }
+    },
+    "Tools (%lld)": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ferramentas (%lld)"
           }
         }
       }

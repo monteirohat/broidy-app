@@ -2,9 +2,18 @@ import SwiftUI
 
 @main
 struct BroidyApp: App {
-    @State private var library = Library()
-    @State private var settings = AppSettings()
+    @State private var library: Library
+    @State private var settings: AppSettings
+    /// The MCP server, for an agent to work on the designs.
+    @State private var agents: AgentServer
     @Environment(\.scenePhase) private var phase
+
+    init() {
+        let (library, settings) = (Library(), AppSettings())
+        _library = State(initialValue: library)
+        _settings = State(initialValue: settings)
+        _agents = State(initialValue: AgentServer(library: library, settings: settings))
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -12,7 +21,7 @@ struct BroidyApp: App {
                 if let design = library.open {
                     EditorView(model: design, settings: settings) { library.open = nil }
                 } else {
-                    HomeView(library: library, settings: settings)
+                    HomeView(library: library, settings: settings, agents: agents)
                 }
             }
             .tint(.broidy)
@@ -24,6 +33,9 @@ struct BroidyApp: App {
             .onChange(of: phase) { _, phase in
                 if phase != .active {
                     library.keepAll()
+                } else {
+                    // (Put away, the server stopped listening.)
+                    agents.resume()
                 }
             }
             #if DEBUG
