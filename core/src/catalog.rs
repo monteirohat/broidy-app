@@ -1,8 +1,9 @@
-//! The shapes there are: the ones the engine has ready, and the catalog
-//! of more, as it's downloaded (the engine reads it, and says which
-//! shapes there are to use).
+//! The shapes there are: the ones the engine has ready, the catalog of
+//! more, as it's downloaded (the engine reads it, and says which shapes
+//! there are to use), and the ones found in a file someone has.
 
 use broidy_engine::shapes::catalog::{Catalog, Names};
+use broidy_engine::raster::Raster;
 use broidy_engine::shapes::{self, Group};
 use std::collections::HashMap;
 
@@ -76,6 +77,24 @@ pub fn ready_shapes() -> ReadyShapesRead {
             })
             .collect(),
     }
+}
+
+/// The shapes in a file someone chose, as the engine finds them: a
+/// drawing (SVG), or a picture (PNG, JPEG), where what's dark or colored
+/// on white or on nothing is what's drawn. Each thing drawn apart from
+/// the rest is a shape, the way round its outside as x, y, x, y… in a box
+/// one unit a side about zero, y down; in reading order, at most
+/// [`shapes::MOST`]. None, of what's neither, or has nothing drawn in it.
+#[uniffi::export]
+pub fn shapes_in_file(file: Vec<u8>) -> Vec<Vec<f64>> {
+    // A drawing says so near its start.
+    let start = String::from_utf8_lossy(&file[..file.len().min(2048)]);
+    let found = if start.contains("<svg") || start.contains("<?xml") {
+        shapes::in_drawing(&file, &crate::text::fonts())
+    } else {
+        Raster::decode(&file).map(|picture| shapes::in_picture(&picture)).unwrap_or_default()
+    };
+    found.into_iter().map(|outline| outline.iter().flat_map(|p| [p.x, p.y]).collect()).collect()
 }
 
 /// The catalog of shapes in `json` (its `index.json`), with only the

@@ -122,17 +122,11 @@ struct OwnShape: Identifiable, Equatable {
     }
 }
 
-/// Reads the shapes out of a file someone chose: a drawing (SVG), or a
-/// picture.
+/// Reads the shapes out of a file someone chose, a drawing (SVG) or a
+/// picture, as the engine finds them: each thing drawn apart from the rest
+/// a shape, the way round its outside.
 nonisolated enum ShapeImport {
     static func outlines(in data: Data) -> [[CGPoint]] {
-        // A drawing says so near its start.
-        let start = String(decoding: data.prefix(2048), as: UTF8.self)
-        if start.contains("<svg") || start.contains("<?xml") {
-            return ShapeTracer.shapes(svg: data)
-        }
-        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
-              let picture = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return [] }
-        return ShapeTracer.shapes(picture: picture)
+        shapesInFile(file: data).map(ShapeItem.outline)
     }
 }

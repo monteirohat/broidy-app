@@ -22,7 +22,7 @@ mod weave;
 pub use border::{border_lines, border_lines_round, border_thread};
 pub use catalog::{
     CatalogGroupRead, CatalogShapeRead, ReadyShapeRead, ReadyShapesRead, ShapeCatalogRead, catalog_title, ready_shapes,
-    shape_catalog,
+    shape_catalog, shapes_in_file,
 };
 pub use erase::{AreaErased, AreaPiece, LineErased, erase_area, erase_line};
 pub use export::{AfterSewn, ExportObject, export_machine, export_svg, run_to_next};
@@ -3050,5 +3050,55 @@ mod tests {
         assert!(!label.usual);
         assert_eq!(catalog_title(label.titles.clone(), "en".into()), "Label 3");
         assert_eq!(catalog_title(label.titles.clone(), "pt-BR".into()), "Etiqueta 3");
+    }
+
+    #[test]
+    fn the_shapes_in_a_file_are_found_by_the_engine() {
+        // How much a shape found encloses, of its unit box.
+        let area = |outline: &[f64]| {
+            let points: Vec<(f64, f64)> = outline.chunks(2).map(|p| (p[0], p[1])).collect();
+            let twice: f64 = (0..points.len())
+                .map(|i| {
+                    let (a, b) = (points[i], points[(i + 1) % points.len()]);
+                    a.0 * b.1 - b.0 * a.1
+                })
+                .sum();
+            twice.abs() / 2.0
+        };
+        // A drawing: a square, and a disc in another color, side by side.
+        let drawing = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 100'>\
+            <rect x='10' y='20' width='60' height='60'/>\
+            <g transform='translate(100 0)'><path d='M50 20 a30 30 0 1 0 0.1 0 z' fill='#c22'/></g></svg>";
+        let found = shapes_in_file(drawing.as_bytes().to_vec());
+        assert_eq!(found.len(), 2);
+        let (square, disc) = (&found[0], &found[1]);
+        assert!((area(square) - 1.0).abs() < 0.01, "{}", area(square));
+        assert!((area(disc) - std::f64::consts::FRAC_PI_4).abs() < 0.02, "{}", area(disc));
+        assert!(found.iter().flatten().all(|at| at.abs() <= 0.5 + 1e-6));
+
+        // A picture: a dark bar on white, as a BMP of 60 by 40.
+        let (wide, tall) = (60u32, 40u32);
+        let row = (wide * 3).div_ceil(4) * 4;
+        let mut bmp = b"BM".to_vec();
+        for n in [54 + row * tall, 0, 54, 40, wide, tall] {
+            bmp.extend(n.to_le_bytes());
+        }
+        bmp.extend(1u16.to_le_bytes());
+        bmp.extend(24u16.to_le_bytes());
+        bmp.extend([0u8; 24]);
+        for y in (0..tall).rev() {
+            for x in 0..wide {
+                let dark = (10..50).contains(&x) && (15..25).contains(&y);
+                bmp.extend(if dark { [20, 20, 20] } else { [255, 255, 255] });
+            }
+            bmp.extend(vec![0u8; (row - wide * 3) as usize]);
+        }
+        let bar = shapes_in_file(bmp);
+        assert_eq!(bar.len(), 1);
+        assert!((area(&bar[0]) - 0.25).abs() < 0.03, "{}", area(&bar[0]));
+
+        // What's neither: nothing.
+        assert!(shapes_in_file(b"not a drawing".to_vec()).is_empty());
+        assert!(shapes_in_file(b"<svg xmlns='http://www.w3.org/2000/svg'/>".to_vec()).is_empty());
     }
 }
