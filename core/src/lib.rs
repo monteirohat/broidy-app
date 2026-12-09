@@ -15,17 +15,22 @@ mod photo;
 mod rows;
 mod sashiko;
 mod text;
+mod weave;
 
 pub use border::{border_lines, border_lines_round, border_thread};
 pub use erase::{AreaErased, AreaPiece, LineErased, erase_area, erase_line};
 pub use export::{AfterSewn, ExportObject, export_machine, export_svg, run_to_next};
 pub use kept::{KeptDesign, KeptObject, KeptPiece, KeptPoint, KeptRung, KeptThread, design_kept, design_of_kept};
-pub use mcp::{McpCall, McpChange, McpDesigns, McpListed, McpObject, McpPart, McpRead, McpReply, McpServer, McpTool, mcp_tools};
+pub use mcp::{
+    McpAgent, McpCall, McpChange, McpDesigns, McpListed, McpObject, McpPart, McpRead, McpReply, McpServer, McpStep, McpTool, mcp_agents,
+    mcp_tools,
+};
 pub use open::{OpenedDesign, OpenedObject, open_svg};
 pub use photo::{PhotoPicture, photo_picture, photo_picture_kept, stitch_photo};
 pub use rows::RowShape;
 pub use sashiko::{SashikoPattern, sashiko_preview};
 pub use text::{TextAlign, TextKern, TextOutline, TextSettings, stitch_text, text_font, text_fonts, text_outline, use_text_fonts};
+pub use weave::{PreviewFabric, preview_fabric_repeat, preview_fabric_tile, preview_fabrics};
 
 use broidy_engine::geom::{Anchor, Area, FLATTEN_TOLERANCE, FillRule, Fit, Path, Point, Rect, Subpath, polyline, pt};
 use broidy_engine::model::{

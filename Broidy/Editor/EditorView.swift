@@ -13,8 +13,10 @@ struct EditorView: View {
     @State private var showingLayers = false
     @State private var showingStitches = false
     @State private var showingLettering = false
-    /// The zoom bar is out of its button, in the corner.
+    /// The zoom bar is out of its button, in the corner; and the bar of
+    /// how the cloth is looked at, out of the one over it.
     @State private var zoomOpen = false
+    @State private var lookOpen = false
     @State private var showingDetails = false
     @State private var showingExport = false
     @State private var showingSequence = false
@@ -34,6 +36,7 @@ struct EditorView: View {
     @State private var size = CGSize.zero
     @State private var bottomBarSize = CGSize.zero
     @State private var zoomBarSize = CGSize.zero
+    @State private var lookBarSize = CGSize.zero
     @State private var topBarHeight: CGFloat = 0
     @State private var topLeftWidth: CGFloat = 0
     @State private var topRightWidth: CGFloat = 0
@@ -97,7 +100,10 @@ struct EditorView: View {
         guard bar > 0 else { return BottomLayout() }
         let panels = showingLayers || showingSequence || showingStitches || showingLettering
         let middle = (size.width - bar) / 2
-        let pastZoom = Self.margin + zoomBarSize.width + Self.gap
+        // (The bar over the zoom bar is in its way too, where it comes
+        // down as far as it goes up.)
+        let inCorner = zoomBarSize.height + Self.gap < bottomBarSize.height ? max(zoomBarSize.width, lookBarSize.width) : zoomBarSize.width
+        let pastZoom = Self.margin + inCorner + Self.gap
         let edge = size.width - Self.margin
         let beforePanels = panels ? edge - SidePanel.width - Self.gap : edge
         let ways: [(from: CGFloat, to: CGFloat, layout: BottomLayout)] = [
@@ -114,14 +120,24 @@ struct EditorView: View {
     }
 
     /// How far up from the middle of the left side the tools go to be
-    /// clear of the zoom bar under them: no way, while there's room for
-    /// both; and no further up than the bar at the top lets them.
+    /// clear of the zoom bar under them, and of the bar over that: no
+    /// way, while there's room for them all; and no further up than the
+    /// bar at the top lets them.
     private var paletteLift: CGFloat {
-        let zoomTop = size.height - Self.margin - zoomBarSize.height
+        let zoomTop = size.height - Self.margin - zoomBarSize.height - Self.gap - lookBarSize.height
             - (bottom.zoomRaised ? bottomBarSize.height + Self.gap : 0)
         let over = (size.height + paletteSize.height) / 2 + Self.gap - zoomTop
         let room = (size.height - paletteSize.height) / 2 - (Self.margin + topBarHeight + Self.gap)
         return max(0, min(over, room))
+    }
+
+    /// How far up the bars in the corner go while they're out, with the
+    /// gap under them: the zoom bar, and over it the one for how the
+    /// cloth is looked at. Nothing, with both shut.
+    private var cornerBars: CGFloat {
+        lookOpen
+            ? Self.gap + zoomBarSize.height + Self.gap + lookBarSize.height
+            : zoomOpen ? Self.gap + zoomBarSize.height : 0
     }
 
     /// How far in from each edge the cloth is under what floats over it:
@@ -131,11 +147,12 @@ struct EditorView: View {
         return UIEdgeInsets(
             top: Self.margin + topBarHeight + (viewBarFits ? 0 : viewBarSize.height + Self.viewBarDrop),
             left: Self.margin + paletteSize.width,
-            // (The zoom bar counts while it's out: shut, it's a button in
-            // the corner.)
+            // (The zoom bar counts while it's out, and with it the bar
+            // over it while that's out: shut, each is a button in the
+            // corner.)
             bottom: hasBottomBar
-                ? Self.margin + bottomBarSize.height + (zoomOpen && bottom.zoomRaised ? Self.gap + zoomBarSize.height : 0)
-                : zoomOpen ? Self.margin + zoomBarSize.height : 0,
+                ? Self.margin + bottomBarSize.height + (bottom.zoomRaised ? cornerBars : 0)
+                : cornerBars > 0 ? Self.margin + cornerBars - Self.gap : 0,
             right: showingLayers || showingSequence || showingStitches || showingLettering ? Self.margin + SidePanel.width : 0
         )
     }
@@ -161,6 +178,7 @@ struct EditorView: View {
                 selection: model.selection,
                 hoop: model.hoop.size,
                 cloth: model.cloth,
+                weave: model.weave,
                 grid: model.grid.spacing(in: model.unit),
                 rulers: settings.showsRulers,
                 unit: model.unit,
@@ -193,8 +211,10 @@ struct EditorView: View {
                 onAimEnd: { model.endAiming() },
                 onAimTap: { model.splitAimLine(at: $0, reach: $1) },
                 view: model.view,
+                needlePoints: settings.showsNeedlePoints,
+                realistic: settings.realisticThread,
                 played: model.played,
-                jumps: model.playedJumps,
+                jumps: model.shownJumps(always: settings.showsJumps),
                 links: model.links,
                 nodeObject: model.nodeObject,
                 onNodeMove: { model.dragNode($0, to: $1) },
@@ -300,12 +320,17 @@ struct EditorView: View {
             .padding(.leading, 16)
 
             // In the bottom left corner; above the bar at the bottom, when
-            // that has no room beside it.
-            ZoomBar(model: model, settings: settings, open: $zoomOpen)
-                .onGeometryChange(for: CGSize.self) { $0.size } action: { zoomBarSize = $0 }
-                .padding(.leading, Self.margin)
-                .padding(.bottom, Self.margin + (bottom.zoomRaised ? bottomBarSize.height + Self.gap : 0))
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+            // that has no room beside it. Over it, how the cloth is
+            // looked at.
+            VStack(alignment: .leading, spacing: Self.gap) {
+                LookBar(model: model, settings: settings, open: $lookOpen)
+                    .onGeometryChange(for: CGSize.self) { $0.size } action: { lookBarSize = $0 }
+                ZoomBar(model: model, settings: settings, open: $zoomOpen)
+                    .onGeometryChange(for: CGSize.self) { $0.size } action: { zoomBarSize = $0 }
+            }
+            .padding(.leading, Self.margin)
+            .padding(.bottom, Self.margin + (bottom.zoomRaised ? bottomBarSize.height + Self.gap : 0))
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
         }
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
         .animation(.snappy(duration: 0.25), value: showingLayers)

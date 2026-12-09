@@ -22,6 +22,8 @@ final class DrawingTests: XCTestCase {
             "-freshDesigns",
             // (And no server for agents, whatever the last run left on.)
             "-mcpServer", "NO",
+            // (And the cloth looked at as it is to begin with.)
+            "-needlePoints", "NO", "-jumps", "NO", "-flatThread", "NO",
         ]
         app.launch()
     }
@@ -3982,22 +3984,30 @@ final class DrawingTests: XCTestCase {
         }
         XCTAssertEqual(marks("color") + marks("trim") + marks("stop"), 0)
         // Along the bar: where another thread begins (twice), where the
-        // thread's cut and sews on (once), where the machine stops (never,
+        // thread's cut (after each object but the last: three times, two
+        // of them before another thread), where the machine stops (never,
         // in this design).
         shows[3].tap()
         XCTAssertTrue(shows[3].isSelected)
         XCTAssertEqual(marks("color"), 2)
         XCTAssertEqual(marks("trim"), 0)
         shows[1].tap()
-        XCTAssertEqual(marks("trim"), 1)
+        XCTAssertEqual(marks("trim"), 3)
         shows[2].tap()
         XCTAssertTrue(shows[2].isSelected)
         XCTAssertEqual(marks("stop"), 0)
-        // (Each over the place it happens at: the threads' in order, the
-        // cut after them, in the third thread.)
+        // (Each over the place it happens at: the threads' in order, each
+        // with the cut that ends the thread before it just to its left;
+        // and the last cut after them, in the third thread.)
         let changes = app.images.matching(identifier: "player-mark-color")
+        let cuts = app.images.matching(identifier: "player-mark-trim")
         XCTAssertLessThan(changes.element(boundBy: 0).frame.midX, changes.element(boundBy: 1).frame.midX)
-        XCTAssertGreaterThan(app.images["player-mark-trim"].frame.midX, changes.element(boundBy: 1).frame.midX)
+        for change in 0..<2 {
+            let (cut, drop) = (cuts.element(boundBy: change).frame, changes.element(boundBy: change).frame)
+            XCTAssertEqual(cut.midX, drop.midX - 14, accuracy: 1, "the cut isn't beside the thread it ends")
+            XCTAssertEqual(cut.midY, drop.midY, accuracy: 1)
+        }
+        XCTAssertGreaterThan(cuts.element(boundBy: 2).frame.midX, changes.element(boundBy: 1).frame.midX + 20)
         // On the cloth: the way the needle goes from one piece of thread
         // to the next.
         shows[0].tap()
@@ -4007,7 +4017,9 @@ final class DrawingTests: XCTestCase {
         shows[3].tap()
         XCTAssertFalse(shows[3].isSelected)
         XCTAssertEqual(marks("color"), 0)
-        XCTAssertEqual(marks("trim"), 1)
+        XCTAssertEqual(marks("trim"), 3)
+        // (Alone at its place, a cut is right over it.)
+        XCTAssertGreaterThan(cuts.element(boundBy: 1).frame.midX, cuts.element(boundBy: 0).frame.midX + 20)
 
         next.tap()
         XCTAssertEqual(sewn().at, total)
@@ -4485,11 +4497,14 @@ final class DrawingTests: XCTestCase {
         let drawn = stitchCount
         app.buttons["Designs"].tap()
 
-        // The plug, beside the settings: not lit, with the server off.
+        // The plug, beside the settings and as plain: it says the server
+        // is off.
         let plug = app.buttons["mcp-server"]
         XCTAssertTrue(plug.waitForExistence(timeout: 5), "no plug on the start screen")
         XCTAssertEqual(plug.label, "MCP Server")
+        XCTAssertEqual(plug.value as? String, "Stopped")
         XCTAssertFalse(plug.isSelected)
+        XCTAssertEqual(plug.frame.size.width, app.buttons["Settings"].frame.size.width, accuracy: 1)
         XCTAssertLessThanOrEqual(plug.frame.maxX, app.buttons["Settings"].frame.minX + 1)
         XCTAssertEqual(plug.frame.midY, app.buttons["Settings"].frame.midY, accuracy: 1)
         shoot("home-plug")
@@ -4522,26 +4537,6 @@ final class DrawingTests: XCTestCase {
 
         // An agent, as one on this network: it's answered at that address
         // and nowhere else.
-        // (Asked and waited for: the test goes on when it's answered.
-        // Status 0: nobody answered.)
-        func ask(_ message: [String: Any], at code: String = "uitestcode123456") -> (status: Int, said: [String: Any]) {
-            var request = URLRequest(url: URL(string: "http://127.0.0.1:7265/mcp/\(code)")!)
-            request.httpMethod = "POST"
-            request.httpBody = try? JSONSerialization.data(withJSONObject: message)
-            request.timeoutInterval = 30
-            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-            request.setValue("ui-test/1", forHTTPHeaderField: "User-Agent")
-            let answered = Answered()
-            let done = DispatchSemaphore(value: 0)
-            URLSession.shared.dataTask(with: request) { data, response, _ in
-                answered.status = (response as? HTTPURLResponse)?.statusCode ?? 0
-                answered.body = data ?? Data()
-                done.signal()
-            }.resume()
-            done.wait()
-            let said = (try? JSONSerialization.jsonObject(with: answered.body)) as? [String: Any] ?? [:]
-            return (answered.status, said)
-        }
         func call(_ tool: String, _ arguments: [String: Any]) -> [String: Any] {
             let message: [String: Any] = [
                 "jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": ["name": tool, "arguments": arguments],
@@ -4554,13 +4549,6 @@ final class DrawingTests: XCTestCase {
             XCTAssertEqual(result["isError"] as? Bool, false, "\(tool): \(text)")
             return (try? JSONSerialization.jsonObject(with: Data(text.utf8))) as? [String: Any] ?? [:]
         }
-        let hello: [String: Any] = [
-            "jsonrpc": "2.0", "id": 1, "method": "initialize",
-            "params": [
-                "protocolVersion": "2025-06-18", "capabilities": [String: Any](),
-                "clientInfo": ["name": "ui-test", "version": "1"],
-            ],
-        ]
         let greeted = ask(hello)
         XCTAssertEqual(greeted.status, 200)
         let server = (greeted.said["result"] as? [String: Any])?["serverInfo"] as? [String: Any]
@@ -4600,7 +4588,8 @@ final class DrawingTests: XCTestCase {
         shoot("mcp-tools")
         app.buttons["Done"].tap()
         XCTAssertTrue(sheet.waitForNonExistence(timeout: 5))
-        XCTAssertTrue(plug.isSelected, "the plug isn't lit, with the server running")
+        XCTAssertEqual(plug.value as? String, "Running", "the plug doesn't say the server is running")
+        XCTAssertFalse(plug.isSelected, "the plug is lit: the buttons beside it never are")
 
         // What the agent drew is in the design: one change, to undo.
         let card = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Demo'")).firstMatch
@@ -4650,6 +4639,299 @@ final class DrawingTests: XCTestCase {
         app.buttons["Done"].tap()
         XCTAssertFalse(plug.isSelected)
         XCTAssertEqual(ask(hello, at: code).status, 0, "answered, with the server off")
+    }
+
+    /// What an agent says first: who it is.
+    private var hello: [String: Any] {
+        [
+            "jsonrpc": "2.0", "id": 1, "method": "initialize",
+            "params": [
+                "protocolVersion": "2025-06-18", "capabilities": [String: Any](),
+                "clientInfo": ["name": "ui-test", "version": "1"],
+            ],
+        ]
+    }
+
+    /// An agent's message to the app's server, as from this network, and
+    /// what it's answered. (Asked and waited for: the test goes on when
+    /// it's answered. Status 0: nobody answered.)
+    private func ask(_ message: [String: Any], at code: String = "uitestcode123456") -> (status: Int, said: [String: Any]) {
+        var request = URLRequest(url: URL(string: "http://127.0.0.1:7265/mcp/\(code)")!)
+        request.httpMethod = "POST"
+        request.httpBody = try? JSONSerialization.data(withJSONObject: message)
+        request.timeoutInterval = 30
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("ui-test/1", forHTTPHeaderField: "User-Agent")
+        let answered = Answered()
+        let done = DispatchSemaphore(value: 0)
+        URLSession.shared.dataTask(with: request) { data, response, _ in
+            answered.status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            answered.body = data ?? Data()
+            done.signal()
+        }.resume()
+        done.wait()
+        let said = (try? JSONSerialization.jsonObject(with: answered.body)) as? [String: Any] ?? [:]
+        return (answered.status, said)
+    }
+
+    func testTheSparkleOnTheStartScreenSaysHowEachAgentConnects() {
+        app.terminate()
+        app.launchArguments += ["-mcpCode", "uitestcode123456"]
+        app.launch()
+
+        // The sparkle, on the start screen: beside the plug, to its left,
+        // and a button as plain as it and the settings' are.
+        let sparkle = app.buttons["agent-connect"]
+        let plug = app.buttons["mcp-server"]
+        XCTAssertTrue(sparkle.waitForExistence(timeout: 5), "no button for the agents")
+        XCTAssertEqual(sparkle.label, "AI Agents")
+        XCTAssertFalse(sparkle.isSelected)
+        XCTAssertEqual(sparkle.frame.midY, plug.frame.midY, accuracy: 1)
+        XCTAssertEqual(sparkle.frame.size.width, plug.frame.size.width, accuracy: 1)
+        XCTAssertLessThanOrEqual(sparkle.frame.maxX, plug.frame.minX + 1)
+        XCTAssertGreaterThan(sparkle.frame.maxX, plug.frame.minX - 30, "the sparkle isn't beside the plug")
+        XCTAssertEqual(plug.value as? String, "Stopped")
+        shoot("agent-button")
+        // It opens a wide popup: with the server off, how to turn it on.
+        sparkle.tap()
+        let title = app.staticTexts["agent-connect-title"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5), "tapped, it opens nothing")
+        XCTAssertEqual(title.label, "Connect an AI Agent")
+        let state = app.staticTexts["agent-connect-state"]
+        XCTAssertEqual(state.label, "Stopped")
+        let agents = ["claude", "codex", "antigravity"].map { app.buttons["agent-\($0)"] }
+        XCTAssertFalse(agents[0].exists, "an agent to connect, with the server off")
+        shoot("agent-connect-off")
+
+        // On: the three agents, each with what connects it.
+        let toggle = app.switches["agent-connect-on"]
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        XCTAssertTrue(state.waitForLabel("Running"), state.label)
+        XCTAssertTrue(agents[0].waitForExistence(timeout: 5), "on, and no agent to connect")
+        XCTAssertTrue(agents[1].exists && agents[2].exists)
+        XCTAssertLessThan(agents[0].frame.midY, agents[1].frame.midY)
+        XCTAssertLessThan(agents[1].frame.midY, agents[2].frame.midY)
+        for name in ["Claude Code", "Codex", "Antigravity"] {
+            XCTAssertTrue(app.staticTexts[name].exists, "no \(name)")
+        }
+        XCTAssertGreaterThan(agents[0].frame.maxX - title.frame.minX, 480, "the popup isn't wide")
+        // Claude Code and Codex: a command to run.
+        agents[0].tap()
+        let claude = app.staticTexts["agent-claude-step"]
+        XCTAssertTrue(claude.waitForExistence(timeout: 5), "nothing says how Claude Code connects")
+        let command = "claude mcp add --transport http broidy "
+        XCTAssertTrue(claude.label.hasPrefix(command), claude.label)
+        let address = String(claude.label.dropFirst(command.count))
+        XCTAssertNotNil(
+            address.range(of: #"^http://\d+\.\d+\.\d+\.\d+:7265/mcp/uitestcode123456$"#, options: .regularExpression), address
+        )
+        XCTAssertEqual(agents[0].label, "Hide")
+        XCTAssertTrue(app.buttons["agent-claude-copy"].exists)
+        shoot("agent-connect-claude")
+        // (One at a time.)
+        agents[1].tap()
+        let codex = app.staticTexts["agent-codex-step"]
+        XCTAssertTrue(codex.waitForExistence(timeout: 5))
+        XCTAssertEqual(codex.label, "codex mcp add broidy --url \(address)")
+        XCTAssertTrue(claude.waitForNonExistence(timeout: 5))
+        // Antigravity: an entry in a file of its settings.
+        agents[2].tap()
+        let antigravity = app.staticTexts["agent-antigravity-step"]
+        XCTAssertTrue(antigravity.waitForExistence(timeout: 5))
+        XCTAssertTrue(antigravity.label.contains("\"serverUrl\": \"\(address)\""), antigravity.label)
+        XCTAssertTrue(
+            app.staticTexts.matching(NSPredicate(format: "label CONTAINS '~/.gemini/config/mcp_config.json'")).firstMatch.exists,
+            "nothing says which file"
+        )
+        shoot("agent-connect-antigravity")
+        agents[2].tap()
+        XCTAssertTrue(antigravity.waitForNonExistence(timeout: 5))
+
+        // An agent that calls at that address is said to have connected.
+        let clients = app.staticTexts["agent-connect-clients"]
+        XCTAssertEqual(clients.label, "No agent has connected since Broidy opened.")
+        XCTAssertEqual(ask(hello).status, 200)
+        XCTAssertTrue(clients.waitForLabel("Connected: ui-test 1"), clients.label)
+        shoot("agent-connect-connected")
+
+        // Put away, the plug beside it says the server runs (neither is
+        // lit); and off again, that it doesn't.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).tap()
+        XCTAssertTrue(title.waitForNonExistence(timeout: 5), "tapped beside it, the popup stays")
+        XCTAssertEqual(plug.value as? String, "Running")
+        XCTAssertFalse(sparkle.isSelected)
+        XCTAssertFalse(plug.isSelected)
+        shoot("agent-button-running")
+        sparkle.tap()
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        XCTAssertTrue(state.waitForLabel("Stopped"), state.label)
+        XCTAssertFalse(agents[0].exists)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).tap()
+        XCTAssertTrue(title.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(plug.value as? String, "Stopped")
+        XCTAssertEqual(ask(hello).status, 0, "answered, with the server off")
+
+        // In a design, there's no sparkle: the corner over the zoom bar's
+        // arrow is for how the cloth is looked at.
+        startDesign()
+        XCTAssertTrue(app.buttons["look-toggle"].waitForExistence(timeout: 5))
+        XCTAssertFalse(sparkle.exists, "the sparkle is still in the editor")
+    }
+
+    func testTheEyeOverTheZoomBarsArrowSetsHowTheClothIsLookedAt() {
+        app.terminate()
+        app.launchArguments.append("-demo")
+        app.launch()
+        XCTAssertTrue(app.buttons["Designs"].waitForExistence(timeout: 5), "the editor didn't open")
+
+        // The eye, in the corner on the left: just over the zoom bar's
+        // arrow, and as large. The tools down the side are clear of it.
+        let eye = app.buttons["look-toggle"]
+        let arrow = app.buttons["zoom-toggle"]
+        XCTAssertTrue(eye.waitForExistence(timeout: 5), "no button for how the cloth is looked at")
+        XCTAssertEqual(eye.label, "Show view options")
+        XCTAssertEqual(eye.frame.midX, arrow.frame.midX, accuracy: 1)
+        XCTAssertEqual(eye.frame.width, arrow.frame.width, accuracy: 1)
+        XCTAssertLessThan(eye.frame.maxY, arrow.frame.minY)
+        XCTAssertGreaterThan(eye.frame.maxY, arrow.frame.minY - 40)
+        let lowest = app.buttons["Scissors"].exists ? app.buttons["Scissors"] : app.buttons["Eraser"]
+        if lowest.exists {
+            XCTAssertLessThan(lowest.frame.maxY, eye.frame.minY, "the tools are over the eye")
+        }
+        let grid = app.buttons["look-grid"]
+        XCTAssertFalse(grid.exists, "shut, and its buttons are out")
+        shoot("look-shut")
+
+        // It brings its bar out to the right, as the arrow under it does
+        // its own: the grid, the needle points, the jumps, thread as
+        // thread; then what the design is previewed on, a color and a
+        // fabric. The eye stays at the left where it was (and goes up
+        // over the bar at the bottom, with no room left beside that).
+        let corner = eye.frame
+        eye.tap()
+        XCTAssertTrue(grid.waitForExistence(timeout: 5), "tapped, it brings nothing out")
+        XCTAssertEqual(eye.label, "Hide view options")
+        XCTAssertEqual(eye.frame.midX, corner.midX, accuracy: 1)
+        XCTAssertLessThanOrEqual(eye.frame.midY, corner.midY + 1)
+        let (needles, jumps, realistic) = (app.buttons["look-needle-points"], app.buttons["look-jumps"], app.buttons["look-realistic"])
+        let on = app.staticTexts["Preview on"]
+        let color = app.descendants(matching: .any)["look-fabric-color"].firstMatch
+        let fabric = app.buttons["look-fabric"]
+        XCTAssertEqual([grid.label, needles.label, jumps.label, realistic.label], ["Grid", "Needle points", "Jump stitches", "Realistic thread"])
+        XCTAssertTrue(on.exists, "nothing says what the color and the fabric are of")
+        XCTAssertTrue(color.exists, "no color for the cloth")
+        XCTAssertEqual(fabric.label, "Preview fabric")
+        var last = eye.frame.maxX
+        for (name, next) in [("grid", grid), ("needle points", needles), ("jumps", jumps), ("thread", realistic), ("preview on", on), ("color", color), ("fabric", fabric)] {
+            XCTAssertGreaterThanOrEqual(next.frame.minX, last - 1, "\(name) isn't to the right of what's before it")
+            XCTAssertEqual(next.frame.midY, eye.frame.midY, accuracy: 3, "\(name) isn't in the bar")
+            last = next.frame.maxX
+        }
+        XCTAssertLessThan(fabric.frame.maxX, app.windows.firstMatch.frame.maxX - 10, "the bar runs off the screen")
+        // (And clear of the bar at the bottom, which makes way for it.)
+        let preset = app.buttons["Satin 2 mm"]
+        XCTAssertTrue(preset.waitForExistence(timeout: 5), "no bar at the bottom")
+        XCTAssertFalse(
+            preset.frame.insetBy(dx: -8, dy: -8).intersects(eye.frame.union(fabric.frame)), "the bar at the bottom is under the eye's"
+        )
+        // As a design is to begin with: a grid, no dots, no jumps, thread
+        // as thread, and a cloth with no weave.
+        XCTAssertEqual([grid.isSelected, needles.isSelected, jumps.isSelected, realistic.isSelected], [true, false, false, true])
+        XCTAssertEqual(fabric.value as? String, "No Fabric")
+        shoot("look-open")
+
+        // Each of the four is on or off at a tap, and none changes what's
+        // sewn.
+        let sewn = stitchCount
+        grid.tap()
+        XCTAssertFalse(grid.isSelected)
+        shoot("look-no-grid")
+        grid.tap()
+        XCTAssertTrue(grid.isSelected)
+        needles.tap()
+        jumps.tap()
+        XCTAssertTrue(needles.isSelected && jumps.isSelected)
+        // (Seen from closer: the zoom bar's own buttons.)
+        arrow.tap()
+        XCTAssertTrue(app.buttons["Zoom in"].waitForExistence(timeout: 5))
+        for _ in 0..<3 {
+            app.buttons["Zoom in"].tap()
+        }
+        shoot("look-needles-jumps")
+        realistic.tap()
+        XCTAssertFalse(realistic.isSelected)
+        shoot("look-flat-thread")
+        realistic.tap()
+        needles.tap()
+        jumps.tap()
+        XCTAssertEqual([grid.isSelected, needles.isSelected, jumps.isSelected, realistic.isSelected], [true, false, false, true])
+        XCTAssertEqual(stitchCount, sewn)
+
+        // The fabric opens the ones there are: none, and seventeen, each
+        // a picture with its name. None is the one it's on.
+        fabric.tap()
+        let title = app.staticTexts["fabric-picker-title"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5), "tapped, the fabric opens nothing")
+        XCTAssertEqual(title.label, "Preview fabric")
+        let none = app.buttons["fabric-none"]
+        let kinds = [
+            "jersey": "T-shirt", "pique": "Polo", "mesh": "Mesh", "fleece": "Sweatshirt", "sweater": "Sweater", "rib": "Beanie",
+            "denim": "Denim", "corduroy": "Corduroy", "twill": "Twill", "canvas": "Canvas", "linen": "Linen", "wool": "Wool",
+            "felt": "Felt", "ripstop": "Nylon", "satin": "Satin", "leather": "Leather", "terry": "Towel",
+        ]
+        XCTAssertEqual(none.label, "No Fabric")
+        XCTAssertTrue(none.isSelected)
+        for (key, name) in kinds {
+            let tile = app.buttons["fabric-\(key)"]
+            XCTAssertTrue(tile.exists, "no \(name)")
+            XCTAssertEqual(tile.label, name)
+            XCTAssertFalse(tile.isSelected)
+        }
+        // (Four to a row, none first.)
+        XCTAssertEqual(none.frame.midY, app.buttons["fabric-mesh"].frame.midY, accuracy: 1)
+        XCTAssertLessThan(none.frame.midY, app.buttons["fabric-fleece"].frame.midY - 20)
+        XCTAssertLessThan(none.frame.midX, app.buttons["fabric-jersey"].frame.midX)
+        shoot("look-fabrics")
+
+        // One chosen is the one the cloth is shown as, there and then;
+        // and nothing sewn is sewn any other way.
+        let denim = app.buttons["fabric-denim"]
+        denim.tap()
+        XCTAssertTrue(denim.isSelected)
+        XCTAssertFalse(none.isSelected)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.2)).tap()
+        XCTAssertTrue(title.waitForNonExistence(timeout: 5), "tapped beside it, the fabrics stay")
+        XCTAssertEqual(fabric.value as? String, "Denim")
+        XCTAssertEqual(stitchCount, sewn)
+        shoot("look-denim-close")
+        app.buttons["Fit hoop to screen"].tap()
+        shoot("look-denim")
+
+        // It's the design's: still its fabric the next time the app is
+        // opened.
+        app.buttons["Designs"].tap()
+        XCTAssertTrue(app.buttons["mcp-server"].waitForExistence(timeout: 5))
+        sleep(3)
+        app.terminate()
+        app.launchArguments.removeAll { $0 == "-demo" || $0 == "-freshDesigns" }
+        app.launch()
+        let card = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Demo'")).firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 10), "the design isn't there")
+        card.tap()
+        XCTAssertTrue(eye.waitForExistence(timeout: 5), "the design didn't open")
+        eye.tap()
+        XCTAssertTrue(fabric.waitForExistence(timeout: 5))
+        XCTAssertEqual(fabric.value as? String, "Denim")
+        // And none again takes it off.
+        fabric.tap()
+        XCTAssertTrue(denim.waitForExistence(timeout: 5))
+        XCTAssertTrue(denim.isSelected)
+        none.tap()
+        XCTAssertTrue(none.isSelected)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.2)).tap()
+        XCTAssertTrue(title.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(fabric.value as? String, "No Fabric")
     }
 
     func testADesignIsStillThereTheNextTimeTheAppIsOpened() {
@@ -5020,19 +5302,35 @@ final class DrawingTests: XCTestCase {
         XCTAssertEqual(after(3).value as? String, "Jump to Next")
 
         // In the player, the thread isn't cut where it's carried over:
-        // no cut to show along the bar, as there is where it is cut.
+        // no cut to show along the bar there, as there is where it is cut
+        // (after the first and the second, each before another thread).
         app.buttons["view-player"].tap()
         XCTAssertTrue(app.buttons["player-play"].waitForExistence(timeout: 5))
         app.buttons["player-play"].tap()
         app.buttons["Trims"].tap()
-        XCTAssertEqual(app.images.matching(identifier: "player-mark-trim").count, 0)
+        XCTAssertEqual(app.images.matching(identifier: "player-mark-trim").count, 2)
         app.buttons["Close player"].tap()
         say("Trim After", after: 3)
         app.buttons["view-player"].tap()
         XCTAssertTrue(app.buttons["player-play"].waitForExistence(timeout: 5))
         app.buttons["player-play"].tap()
         XCTAssertTrue(app.buttons["Trims"].isSelected)
-        XCTAssertEqual(app.images.matching(identifier: "player-mark-trim").count, 1)
+        XCTAssertEqual(app.images.matching(identifier: "player-mark-trim").count, 3)
+        // And a stop is shown where the machine stops, before another
+        // thread too: in place of the cut there was after the first.
+        app.buttons["Close player"].tap()
+        say("Stop", after: 1)
+        app.buttons["view-player"].tap()
+        XCTAssertTrue(app.buttons["player-play"].waitForExistence(timeout: 5))
+        app.buttons["player-play"].tap()
+        XCTAssertEqual(app.images.matching(identifier: "player-mark-stop").count, 0, "stops shown, and not asked for")
+        app.buttons["Stops"].tap()
+        XCTAssertEqual(app.images.matching(identifier: "player-mark-stop").count, 1)
+        XCTAssertEqual(app.images.matching(identifier: "player-mark-trim").count, 2)
+        XCTAssertLessThan(
+            app.images["player-mark-stop"].frame.midX, app.images.matching(identifier: "player-mark-trim").firstMatch.frame.midX
+        )
+        shoot("player-stop-before-another-thread")
     }
 
     func testAsManyRecentThreadsAsAreKeptFitAcrossTheChart() {

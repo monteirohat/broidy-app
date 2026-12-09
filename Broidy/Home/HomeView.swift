@@ -8,6 +8,7 @@ struct HomeView: View {
     @State private var startingDesign = false
     @State private var showingSettings = false
     @State private var showingAgents = false
+    @State private var showingConnect = false
     @State private var showingAbout = false
     /// Choosing a drawing among the tablet's files, to open as a design.
     @State private var choosingFile = false
@@ -110,8 +111,17 @@ struct HomeView: View {
             .accessibilityLabel("About Broidy")
             .accessibilityIdentifier("about-app")
             Spacer(minLength: 0)
-            // The MCP server, for an agent to draw here: lit while it runs.
-            BarButton("MCP Server", symbol: "powerplug", isOn: agents.state == .running) { showingAgents = true }
+            // The AI agents, and how each connects; and the MCP server
+            // they connect to, to draw here. (Plain, as the buttons beside
+            // them are: whether it runs is said inside.)
+            BarButton("AI Agents", symbol: "sparkles") { showingConnect = true }
+                .accessibilityIdentifier("agent-connect")
+                .popover(isPresented: $showingConnect, arrowEdge: .top) {
+                    AgentConnect(agents: agents)
+                        .presentationCompactAdaptation(.popover)
+                }
+            BarButton("MCP Server", symbol: "powerplug") { showingAgents = true }
+                .accessibilityValue(agents.state == .running ? Text("Running") : Text("Stopped"))
                 .accessibilityIdentifier("mcp-server")
             BarButton("Settings", symbol: "gearshape") { showingSettings = true }
             // The export the editor has, from here: of the only design

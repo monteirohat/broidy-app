@@ -595,8 +595,13 @@ final class DesignModel: Identifiable {
     /// Whose it is, and what there is to say about it.
     private(set) var author = ""
     private(set) var notes = ""
-    /// The color of the cloth it's shown on.
+    /// The color of the cloth it's shown on, and its weave: none, a cloth
+    /// of that color and nothing more.
     private(set) var cloth = Cloth.natural
+    private(set) var weave: Weave?
+    /// How far apart its grid was last ruled: what it's ruled at when
+    /// it's put back.
+    private var gridShown = Grid.medium
 
     /// When it was last changed (or made, if it never was).
     private(set) var edited = Date()
@@ -758,8 +763,8 @@ final class DesignModel: Identifiable {
     /// A design as it was left, the last time the app was open: itself
     /// again (`id`), with all it had in it and nothing to undo.
     init(
-        id: UUID, name: String, hoop: Hoop, unit: LengthUnit, grid: Grid, cloth: Cloth, author: String, notes: String,
-        edited: Date, objects: [StitchObject]
+        id: UUID, name: String, hoop: Hoop, unit: LengthUnit, grid: Grid, cloth: Cloth, weave: Weave?, author: String,
+        notes: String, edited: Date, objects: [StitchObject]
     ) {
         self.id = id
         self.name = name
@@ -767,6 +772,7 @@ final class DesignModel: Identifiable {
         self.unit = unit
         self.grid = grid
         self.cloth = cloth
+        self.weave = weave
         self.author = author
         self.notes = notes
         self.edited = edited
@@ -2636,8 +2642,16 @@ final class DesignModel: Identifiable {
     /// Sets how far apart the grid on the cloth is ruled, or takes it off.
     func setGrid(_ grid: Grid) {
         guard grid != self.grid else { return }
+        if self.grid != .off {
+            gridShown = self.grid
+        }
         self.grid = grid
         touch()
+    }
+
+    /// Takes the grid off the cloth, or puts it back as it last was.
+    func toggleGrid() {
+        setGrid(grid == .off ? gridShown : .off)
     }
 
     /// Gives the design another hoop, and shows the whole of it. What's
@@ -2653,6 +2667,14 @@ final class DesignModel: Identifiable {
     func setCloth(_ cloth: Cloth) {
         guard cloth != self.cloth else { return }
         self.cloth = cloth
+        touch()
+    }
+
+    /// Sets the weave of the cloth the design is shown on; none, for a
+    /// cloth of its color and nothing more. What's sewn stays as it is.
+    func setWeave(_ weave: Weave?) {
+        guard weave != self.weave else { return }
+        self.weave = weave
         touch()
     }
 

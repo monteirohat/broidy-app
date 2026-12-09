@@ -12,13 +12,20 @@ struct PlayerBar: View {
     var body: some View {
         let now = model.player ?? Player(at: 0, on: false, speed: 100)
         let (at, total) = (min(now.at, model.playerTotal), model.playerTotal)
-        let marks = model.playerEvents.filter { event in
-            switch event.kind {
-            case .trim: model.playerShows.contains(.trims)
-            case .stop: model.playerShows.contains(.stops)
-            case .color: model.playerShows.contains(.colors)
-            case .jump, .run: false
+        // What happens along the bar, of what's shown: a cut or a stop,
+        // and (beside it, where it's both) another thread.
+        let marks = model.playerEvents.flatMap { event -> [PlayerMark] in
+            let ends: PlayerEvent.Kind? = switch event.kind {
+            case .trim where model.playerShows.contains(.trims): .trim
+            case .stop where model.playerShows.contains(.stops): .stop
+            default: nil
             }
+            let another = event.newThread && model.playerShows.contains(.colors)
+            // (Two at one place, either side of it: what ends the thread,
+            // then the next.)
+            let aside: CGFloat = ends != nil && another ? 7 : 0
+            return (ends.map { [PlayerMark(at: event.at, kind: $0, shift: -aside)] } ?? [])
+                + (another ? [PlayerMark(at: event.at, kind: .color, shift: aside)] : [])
         }
         VStack(spacing: 8) {
             VStack(spacing: 2) {
@@ -129,11 +136,21 @@ struct PlayerBar: View {
     }
 }
 
+/// Something to mark along the player's bar: what, and after how many
+/// stitches.
+private struct PlayerMark: Equatable {
+    var at: Int
+    var kind: PlayerEvent.Kind
+    /// How far aside of its place it's drawn, for two at one place to be
+    /// told apart: no way, alone.
+    var shift: CGFloat = 0
+}
+
 /// Where things happen along the player's bar, each a small picture over
 /// the place: scissors where the thread is cut, a pause where the machine
 /// stops, a drop where another thread begins.
 private struct PlayerMarks: View {
-    let marks: [PlayerEvent]
+    let marks: [PlayerMark]
     let total: Int
 
     /// No more of them than can be told apart.
@@ -147,7 +164,7 @@ private struct PlayerMarks: View {
                         .font(.system(size: 10, weight: .semibold))
                         .foregroundStyle(.secondary)
                         .frame(width: 14, height: 14)
-                        .offset(x: (total > 0 ? room.size.width * CGFloat(mark.at) / CGFloat(total) : 0) - 7)
+                        .offset(x: (total > 0 ? room.size.width * CGFloat(mark.at) / CGFloat(total) : 0) - 7 + mark.shift)
                         .accessibilityLabel(Self.name(of: mark.kind))
                         .accessibilityIdentifier(Self.identifier(of: mark.kind))
                 }

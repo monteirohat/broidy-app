@@ -20,11 +20,17 @@ enum ClothView: Hashable {
 final class ThreadLayer {
     /// The width of a 40 wt thread as it lies on cloth, mm.
     static let threadWidth: CGFloat = 0.4
-    /// Needle points show from this zoom up, points per mm.
-    static let needlesFromScale: CGFloat = 9
+    /// Needle points show from this zoom up, points per mm: closer
+    /// together, they can't be told apart.
+    static let needlesFromScale: CGFloat = 3
 
     /// How it's shown: see `ClothView`.
     var view = ClothView.thread
+    /// Thread has a dot where the needle goes down at each stitch.
+    /// (Stitch lines have them whatever this says: they're what's shown.)
+    var needlePoints = false
+    /// Thread is drawn with the light along it; or flat.
+    var realistic = true
     /// The object as a shape, for when shapes are what's shown: what's
     /// filled of it (mm), or the line along it and how wide that is (mm;
     /// none, as thin as a line is drawn).
@@ -49,7 +55,6 @@ final class ThreadLayer {
         /// The stitches as paths in mm, made once; what's shown is these
         /// under the view's zoom.
         var line = CGMutablePath()
-        var dots = CGMutablePath()
 
         init(under layer: CALayer) {
             for thread in [body, shine] {
@@ -114,16 +119,11 @@ final class ThreadLayer {
             strand.shine.strokeColor = thread.sheen
             strand.needles.fillColor = thread.shade
             strand.line = CGMutablePath()
-            strand.dots = CGMutablePath()
         }
         marks = nil
-        let r = Self.threadWidth * 0.38
         for piece in threads where piece.stitches.count >= 2 {
             guard let at = colors.firstIndex(of: piece.color) else { continue }
             strands[at].line.addLines(between: Array(piece.stitches))
-            for p in piece.stitches {
-                strands[at].dots.addEllipse(in: CGRect(x: p.x - r, y: p.y - r, width: 2 * r, height: 2 * r))
-            }
         }
     }
 
@@ -217,38 +217,49 @@ final class ThreadLayer {
         case .lines:
             // A thin line, and a dot at each needle point once they can
             // be told apart.
-            let dotted = scale >= 3
-            if dotted, marks?.scale != scale {
-                let r = 1.7 / scale
-                marks = (scale, strands.map { strand in
-                    let dots = CGMutablePath()
-                    strand.line.applyWithBlock { element in
-                        guard element.pointee.type == .moveToPoint || element.pointee.type == .addLineToPoint else { return }
-                        let p = element.pointee.points[0]
-                        dots.addEllipse(in: CGRect(x: p.x - r, y: p.y - r, width: 2 * r, height: 2 * r))
-                    }
-                    return dots
-                })
-            }
+            let dotted = scale >= Self.needlesFromScale
+            let dots = dotted ? marked(at: scale) : []
             for (index, strand) in strands.enumerated() {
                 strand.body.path = strand.line.copy(using: &toView)
                 strand.body.lineWidth = 1
                 strand.shine.isHidden = true
                 strand.needles.isHidden = !dotted
-                strand.needles.path = dotted ? marks?.paths[index].copy(using: &toView) : nil
+                strand.needles.path = dotted ? dots[index].copy(using: &toView) : nil
             }
             return
         }
-        for strand in strands {
+        let dotted = needlePoints && scale >= Self.needlesFromScale
+        let dots = dotted ? marked(at: scale) : []
+        for (index, strand) in strands.enumerated() {
             let shown = strand.line.copy(using: &toView)
             strand.body.path = shown
             strand.body.lineWidth = max(Self.threadWidth * scale, 1)
             strand.shine.path = shown
             strand.shine.lineWidth = max(Self.threadWidth * scale * 0.3, 0.5)
             // Too far out to tell stitches apart, the shine is only noise.
-            strand.shine.isHidden = scale < 3
-            strand.needles.isHidden = scale < Self.needlesFromScale
-            strand.needles.path = strand.needles.isHidden ? nil : strand.dots.copy(using: &toView)
+            strand.shine.isHidden = !realistic || scale < 3
+            strand.needles.isHidden = !dotted
+            strand.needles.path = dotted ? dots[index].copy(using: &toView) : nil
         }
+    }
+
+    /// A dot at each needle point of each strand, as large on the screen
+    /// at any zoom: made once for the zoom it's shown at.
+    private func marked(at scale: CGFloat) -> [CGPath] {
+        if let marks, marks.scale == scale, marks.paths.count == strands.count {
+            return marks.paths
+        }
+        let r = 1.7 / scale
+        let paths: [CGPath] = strands.map { strand in
+            let dots = CGMutablePath()
+            strand.line.applyWithBlock { element in
+                guard element.pointee.type == .moveToPoint || element.pointee.type == .addLineToPoint else { return }
+                let p = element.pointee.points[0]
+                dots.addEllipse(in: CGRect(x: p.x - r, y: p.y - r, width: 2 * r, height: 2 * r))
+            }
+            return dots
+        }
+        marks = (scale, paths)
+        return paths
     }
 }

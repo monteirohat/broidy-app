@@ -30,6 +30,8 @@ struct CanvasView: UIViewRepresentable {
     var selection: Set<StitchObject.ID>
     var hoop: CGSize
     var cloth: Cloth
+    /// The cloth's weave; none, a cloth of its color and nothing more.
+    var weave: Weave?
     /// How far apart the grid on the cloth is ruled, mm; none, with nothing.
     var grid: Double?
     /// Rulers along the hoop, numbered in `unit`.
@@ -80,10 +82,15 @@ struct CanvasView: UIViewRepresentable {
     var onAimTap: (CGPoint, CGFloat) -> Void = { _, _ in }
     /// How what's on the cloth is shown.
     var view = ClothView.thread
+    /// Thread has a dot at each needle point; and it's drawn as thread,
+    /// or flat.
+    var needlePoints = false
+    var realistic = true
     /// How many stitches of it show, while the player sews it: all, with
     /// none said.
     var played: Int?
-    /// And the jumps it shows as it gets past them (see `StitchCanvasView`).
+    /// And the jumps it shows as it gets past them; or, with the player
+    /// shut, all of them (see `StitchCanvasView`).
     var jumps: [PlayerEvent] = []
     /// The ways sewn from one object to the next.
     var links: [StitchLink] = []
@@ -124,6 +131,7 @@ struct CanvasView: UIViewRepresentable {
         canvas.fingerDraws = fingerDraws
         canvas.hoop = hoop
         canvas.cloth = cloth
+        canvas.weave = weave
         canvas.grid = grid.map { CGFloat($0) }
         canvas.unit = unit
         canvas.covered = covered
@@ -171,6 +179,8 @@ struct CanvasView: UIViewRepresentable {
         canvas.onCut = onCut
         canvas.cuts = cuts
         canvas.view = view
+        canvas.needlePoints = needlePoints
+        canvas.realistic = realistic
         canvas.onNodeMove = onNodeMove
         canvas.onNodeBend = onNodeBend
         canvas.onNodeEnd = onNodeEnd

@@ -326,10 +326,31 @@ final class StitchCanvasView: UIView, UIGestureRecognizerDelegate {
             guard view != oldValue else { return }
             for shown in layers.values {
                 shown.view = shownView
+                shown.needlePoints = needlePoints
+                shown.realistic = realistic
             }
             show()
         }
     }
+    /// Thread has a dot at each needle point; and it's drawn as thread,
+    /// with the light along it, or flat.
+    var needlePoints = false {
+        didSet { if needlePoints != oldValue { dress() } }
+    }
+    var realistic = true {
+        didSet { if realistic != oldValue { dress() } }
+    }
+
+    /// Has every thread there is shown as it's now to be.
+    private func dress() {
+        for shown in Array(layers.values) + linkLayers + [live] {
+            shown.needlePoints = needlePoints
+            shown.realistic = realistic
+        }
+        show()
+        without { showLinks() }
+    }
+
     /// How many stitches of the design show, the first of them in the
     /// order they're sewn: all, with none said. (The player: it sews the
     /// design a stitch at a time, and the needle shows where it's got
@@ -340,6 +361,8 @@ final class StitchCanvasView: UIView, UIGestureRecognizerDelegate {
             if (played == nil) != (oldValue == nil) {
                 for shown in layers.values {
                     shown.view = shownView
+                    shown.needlePoints = needlePoints
+                    shown.realistic = realistic
                 }
                 endStroke(keeping: false)
                 show()
@@ -392,6 +415,8 @@ final class StitchCanvasView: UIView, UIGestureRecognizerDelegate {
     private func showLinks() {
         for (shown, link) in zip(linkLayers, links) {
             shown.view = shownView
+            shown.needlePoints = needlePoints
+            shown.realistic = realistic
             shown.layer.isHidden = view == .shapes && played == nil || (played.map { $0 < link.at } ?? false)
             shown.show(under: toView, scale: scale)
         }
@@ -426,13 +451,12 @@ final class StitchCanvasView: UIView, UIGestureRecognizerDelegate {
         }
         // The jumps it's past: a dashed line each, from where the thread
         // was to where it's sewn next.
+        // (With the player shut: all there are to show.)
         let jumped = CGMutablePath()
-        if let played {
-            let toView = toView
-            for jump in jumps where jump.at < played || (jump.at == played && played > 0) {
-                jumped.move(to: jump.from, transform: toView)
-                jumped.addLine(to: jump.to, transform: toView)
-            }
+        let toView = toView
+        for jump in jumps where played.map({ jump.at < $0 || (jump.at == $0 && $0 > 0) }) ?? true {
+            jumped.move(to: jump.from, transform: toView)
+            jumped.addLine(to: jump.to, transform: toView)
         }
         jumpLayer.path = jumped
         guard played != nil, let at = needle?.applying(toView) else {
@@ -481,7 +505,23 @@ final class StitchCanvasView: UIView, UIGestureRecognizerDelegate {
 
     /// The color of the cloth in the hoop.
     var cloth = Cloth.natural {
-        didSet { if cloth != oldValue { showCloth() } }
+        didSet {
+            if cloth != oldValue {
+                showCloth()
+                without { showWeave() }
+            }
+        }
+    }
+
+    /// The cloth's weave, shown at its true size; none, a cloth of its
+    /// color and nothing more.
+    var weave: Weave? {
+        didSet {
+            if weave != oldValue {
+                showCloth()
+                without { showWeave() }
+            }
+        }
     }
 
     /// Rulers along the top and the left of the hoop, numbered from its
@@ -537,6 +577,18 @@ final class StitchCanvasView: UIView, UIGestureRecognizerDelegate {
     private static let leastPull: CGFloat = 8
 
     private let hoopLayer = CAShapeLayer()
+    /// The cloth's weave, over the hoop: a tile of it laid side by side,
+    /// and no further out than the hoop goes.
+    private let weaveLayer = CALayer()
+    private let weaveEdge = CAShapeLayer()
+    /// The tile laid now: of which weave, in which color, and how many
+    /// places a side.
+    private var woven: (weave: Weave, cloth: Cloth, side: Int)?
+    /// The tile being made to lay next.
+    private var weaving: Task<Void, Never>?
+    /// The tiles there are, places a side: the one laid is the smallest
+    /// that isn't shown much larger than it is.
+    private static let weaveSides = [16, 32, 64, 128, 256, 512]
     private let gridLayer = CAShapeLayer()
     private let objectsLayer = CALayer()
     private let live = ThreadLayer()
@@ -630,6 +682,8 @@ final class StitchCanvasView: UIView, UIGestureRecognizerDelegate {
         hoopLayer.shadowRadius = 10
         hoopLayer.shadowOffset = CGSize(width: 0, height: 3)
         gridLayer.fillColor = nil
+        weaveLayer.mask = weaveEdge
+        weaveLayer.isHidden = true
         for layer in [paintLayer, paintLineLayer] {
             layer.fillColor = nil
             layer.lineCap = .round
@@ -738,7 +792,7 @@ final class StitchCanvasView: UIView, UIGestureRecognizerDelegate {
         aimLabel.contentsScale = traitCollection.displayScale
         aimLabel.isHidden = true
         for sub in [
-            hoopLayer, gridLayer, axesLayer, objectsLayer, live.layer, paintLayer, paintLineLayer,
+            hoopLayer, weaveLayer, gridLayer, axesLayer, objectsLayer, live.layer, paintLayer, paintLineLayer,
             pathLayer, pathHandlesLayer, pathPointsLayer, pathEndLayer,
             selectionLayer, handlesLayer, knobLayer, bandLayer,
             nodeLineLayer, nodeArmsLayer, nodeBallsLayer, nodeDotsLayer, cutLineLayer, cutDotLayer, jumpLayer, needleLayer,
@@ -832,6 +886,8 @@ final class StitchCanvasView: UIView, UIGestureRecognizerDelegate {
                 } else {
                     shown = ThreadLayer()
                     shown.view = shownView
+                    shown.needlePoints = needlePoints
+                    shown.realistic = realistic
                     shown.set(object)
                     shown.show(under: toView, scale: scale)
                     layers[object.id] = shown
@@ -1203,11 +1259,77 @@ final class StitchCanvasView: UIView, UIGestureRecognizerDelegate {
     private func showCloth() {
         without {
             hoopLayer.fillColor = cloth.uiColor.cgColor
-            gridLayer.strokeColor = cloth.ruling.cgColor
+            // (Stronger over a weave, which has lines of its own.)
+            var ruling = cloth.ruling
+            if weave != nil {
+                ruling = ruling.withAlphaComponent(min(0.5, 2 * ruling.cgColor.alpha))
+            }
+            gridLayer.strokeColor = ruling.cgColor
             // (The lines through the middle, the same but stronger.)
-            let ruling = cloth.ruling
             axesLayer.strokeColor = ruling.withAlphaComponent(min(1, 3.2 * ruling.cgColor.alpha)).cgColor
         }
+    }
+
+    /// Lays the cloth's weave over the hoop, at its true size: tiles as
+    /// fine as there's any seeing at the size the cloth is shown. A tile
+    /// not made yet is made, and laid when it is; until then, the one
+    /// there stays.
+    private func showWeave() {
+        guard let weave, hoop.width > 0, hoop.height > 0 else {
+            weaving?.cancel()
+            weaving = nil
+            woven = nil
+            weaveLayer.isHidden = true
+            weaveLayer.backgroundColor = nil
+            return
+        }
+        // How many of the screen's own dots a tile is across.
+        let across = Weave.repeatLength * scale * traitCollection.displayScale
+        let side = Self.weaveSides.first { CGFloat($0) >= 0.75 * across } ?? Self.weaveSides[Self.weaveSides.count - 1]
+        if woven?.weave != weave || woven?.cloth != cloth || woven?.side != side {
+            if let tile = WeaveTiles.shared.ready(weave, on: cloth, side: side) {
+                weaving?.cancel()
+                weaving = nil
+                lay(tile, weave: weave, side: side)
+            } else {
+                let cloth = cloth
+                weaving?.cancel()
+                weaving = Task { [weak self] in
+                    let tile = await WeaveTiles.shared.tile(weave, on: cloth, side: side)
+                    guard let self, !Task.isCancelled, tile != nil else { return }
+                    self.weaving = nil
+                    self.without { self.showWeave() }
+                }
+            }
+        }
+        // Where the tile laid goes: each of its places as large as that
+        // makes it, from the corner of the hoop.
+        guard let woven else {
+            weaveLayer.isHidden = true
+            return
+        }
+        let fine = CGFloat(woven.side) / Weave.repeatLength
+        let size = CGSize(width: hoop.width * fine, height: hoop.height * fine)
+        weaveLayer.isHidden = false
+        weaveLayer.setAffineTransform(.identity)
+        weaveLayer.bounds = CGRect(origin: .zero, size: size)
+        weaveLayer.position = origin
+        // (A layer's pattern is laid from the bottom up: turned over, to
+        // have its light from the top, as the tile was made.)
+        weaveLayer.setAffineTransform(CGAffineTransform(scaleX: scale / fine, y: -scale / fine))
+        // (Inside the hoop's own line, its corners as round: 6 mm.)
+        let inset = 0.75 * fine / scale
+        let corner = max(0, 6 * fine - inset)
+        weaveEdge.frame = weaveLayer.bounds
+        weaveEdge.path = CGPath(
+            roundedRect: weaveLayer.bounds.insetBy(dx: inset, dy: inset), cornerWidth: min(corner, size.width / 2 - inset),
+            cornerHeight: min(corner, size.height / 2 - inset), transform: nil
+        )
+    }
+
+    private func lay(_ tile: CGImage, weave: Weave, side: Int) {
+        weaveLayer.backgroundColor = UIColor(patternImage: UIImage(cgImage: tile, scale: 1, orientation: .up)).cgColor
+        woven = (weave, cloth, side)
     }
 
     /// Lays the rulers along the top and the left of the hoop (`hoop`: where
@@ -1249,6 +1371,7 @@ final class StitchCanvasView: UIView, UIGestureRecognizerDelegate {
             let outline = CGPath(roundedRect: frame, cornerWidth: 6, cornerHeight: 6, transform: &toView)
             hoopLayer.path = outline
             hoopLayer.shadowPath = outline
+            showWeave()
 
             // The grid's lines, counted from the middle of the hoop (as
             // the rulers are); none from so far out that they'd crowd.

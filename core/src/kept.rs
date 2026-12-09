@@ -194,6 +194,10 @@ pub struct KeptDesign {
     pub grid: Option<i32>,
     #[serde(default)]
     pub cloth: String,
+    /// The weave it's previewed on, as the engine calls it. None: a
+    /// cloth of its color and nothing more.
+    #[serde(default)]
+    pub weave: String,
     #[serde(default)]
     pub author: String,
     #[serde(default)]
@@ -312,6 +316,7 @@ mod tests {
             unit: "inch".into(),
             grid: Some(2),
             cloth: "blue".into(),
+            weave: "denim".into(),
             author: "Someone".into(),
             notes: "Two lines\nof notes".into(),
             edited: 1_796_000_000.25,
@@ -343,6 +348,7 @@ mod tests {
         }], "something_new": [1, 2, 3]}"#;
         let design = design_of_kept(file.to_vec()).expect("it reads");
         assert_eq!((design.name.as_str(), design.hoop_w, design.grid, design.unit.as_str()), ("Old", 100.0, None, ""));
+        assert_eq!((design.cloth.as_str(), design.weave.as_str()), ("", ""));
         let object = &design.objects[0];
         assert_eq!(object.settings, unset());
         assert_eq!(object.after, AfterSewn::Trim);

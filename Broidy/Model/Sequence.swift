@@ -144,9 +144,13 @@ extension DesignModel {
 
     /// What happens between one piece of thread and the next, as the
     /// design is sewn, and after how many stitches: the thread is cut (a
-    /// trim), the machine stops, or it's another thread from there on; and
-    /// the way the needle goes meanwhile, without sewing (a jump). (What's
-    /// hidden isn't sewn.)
+    /// trim), the machine stops, or the needle's carried on; whether it's
+    /// another thread from there on; and the way the needle goes
+    /// meanwhile, without sewing (a jump). (What's hidden isn't sewn.)
+    ///
+    /// After an object it's what the object says in the sequence, whatever
+    /// thread comes next: a cut is a cut, and a stop a stop, before
+    /// another thread as before more of the same.
     var playerEvents: [PlayerEvent] {
         var events: [PlayerEvent] = []
         var sewn = 0
@@ -168,9 +172,16 @@ extension DesignModel {
                     // Between objects, what the first of them says; between
                     // the pieces of one, a cut (or a stop it has of its own).
                     let came = first ? after : nil
-                    let kind: PlayerEvent.Kind = if last.thread != thread {
+                    let another = last.thread != thread
+                    let kind: PlayerEvent.Kind = if came == .stop {
+                        .stop
+                    } else if came == .trim {
+                        .trim
+                    } else if another {
+                        // (Carried on or sewn on to another thread, which
+                        // can't be; or a thread of the object's own.)
                         .color
-                    } else if piece.stop || came == .stop {
+                    } else if piece.stop {
                         .stop
                     } else if came == .jump {
                         .jump
@@ -179,7 +190,7 @@ extension DesignModel {
                     } else {
                         .trim
                     }
-                    events.append(PlayerEvent(at: sewn, kind: kind, from: last.at, to: object.stitches[from]))
+                    events.append(PlayerEvent(at: sewn, kind: kind, newThread: another, from: last.at, to: object.stitches[from]))
                 }
                 first = false
                 from += count
@@ -240,6 +251,15 @@ extension DesignModel {
     var playedJumps: [PlayerEvent] {
         // (Not where it's sewn from one to the next: that's stitches.)
         player != nil && playerShows.contains(.jumps) ? playerEvents.filter { $0.kind != .run } : []
+    }
+
+    /// The jumps to show on the cloth: the player's, while it's open;
+    /// and with it shut, all of them where they're `always` shown.
+    func shownJumps(always: Bool) -> [PlayerEvent] {
+        if player != nil {
+            return playedJumps
+        }
+        return always ? playerEvents.filter { $0.kind != .run } : []
     }
 
     /// How many stitches there are to play.
@@ -351,11 +371,13 @@ extension DesignModel {
 /// stitches, the needle goes `from` one place `to` another without sewing.
 struct PlayerEvent: Equatable {
     enum Kind: Equatable {
-        /// The thread is cut, and it's the same thread that's sewn on.
+        /// The thread is cut.
         case trim
-        /// The machine stops (a step of an appliqué), in the same thread.
+        /// The machine stops: after an object that says so, or at a step
+        /// of an appliqué.
         case stop
-        /// Another thread is sewn from here.
+        /// Another thread is sewn from here, and that's all there is to
+        /// say of it.
         case color
         /// The thread isn't cut: the needle's carried on, or it sews on,
         /// to the next object.
@@ -364,6 +386,8 @@ struct PlayerEvent: Equatable {
 
     var at: Int
     var kind: Kind
+    /// Another thread is sewn from here (as it always is for `color`).
+    var newThread: Bool
     var from: CGPoint
     var to: CGPoint
 }

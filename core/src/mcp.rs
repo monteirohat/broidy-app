@@ -359,6 +359,46 @@ pub fn mcp_tools() -> Vec<McpTool> {
     broidy_mcp::offered(true).into_iter().map(told).collect()
 }
 
+/// An agent a person can connect, and what they do on the computer it's
+/// on for it to find the server here.
+#[derive(uniffi::Record, Clone, Debug, PartialEq)]
+pub struct McpAgent {
+    /// What it goes by in a setting: "claude", "codex", "antigravity".
+    pub key: String,
+    pub name: String,
+    pub maker: String,
+    /// The command it's started with in a terminal.
+    pub program: String,
+    pub steps: Vec<McpStep>,
+}
+
+/// One thing to do: a command to run in a terminal, or (with `file`) an
+/// entry to have in that file of the agent's settings.
+#[derive(uniffi::Record, Clone, Debug, PartialEq)]
+pub struct McpStep {
+    pub file: Option<String>,
+    pub text: String,
+}
+
+/// The agents there are, and how each is connected to the server at
+/// `address`.
+#[uniffi::export]
+pub fn mcp_agents(address: String) -> Vec<McpAgent> {
+    use broidy_mcp::connect::{Agent, Reached, Step, steps};
+    let told = |step: Step| match step {
+        Step::Run(text) => McpStep { file: None, text },
+        Step::Write { file, text } => McpStep { file: Some(file.to_string()), text },
+    };
+    let agent = |agent: Agent| McpAgent {
+        key: agent.key().to_string(),
+        name: agent.name().to_string(),
+        maker: agent.maker().to_string(),
+        program: agent.program().to_string(),
+        steps: steps(agent, Reached::At(&address)).into_iter().map(told).collect(),
+    };
+    Agent::ALL.into_iter().map(agent).collect()
+}
+
 /// The server: it answers an agent's messages about the app's designs.
 #[derive(uniffi::Object)]
 pub struct McpServer {
@@ -691,5 +731,17 @@ mod tests {
         assert_eq!(app.design("d1").len(), 3);
         assert!(call(&server, "get_design", json!({"design": "Lily"})).is_err());
         assert!(call(&server, "preview", json!({"design": "d1", "pixels": 256})).is_ok());
+    }
+
+    #[test]
+    fn the_three_agents_are_each_told_of_the_server_their_own_way() {
+        let agents = mcp_agents("http://10.0.0.5:7265/mcp/abcd2345".into());
+        let names: Vec<&str> = agents.iter().map(|agent| agent.name.as_str()).collect();
+        assert_eq!(names, ["Claude Code", "Codex", "Antigravity"]);
+        assert_eq!(agents[0].steps[0].file, None);
+        assert_eq!(agents[0].steps[0].text, "claude mcp add --transport http broidy http://10.0.0.5:7265/mcp/abcd2345");
+        assert_eq!(agents[1].steps[0].text, "codex mcp add broidy --url http://10.0.0.5:7265/mcp/abcd2345");
+        assert_eq!(agents[2].steps[0].file.as_deref(), Some("~/.gemini/config/mcp_config.json"));
+        assert!(agents[2].steps[0].text.contains("\"serverUrl\": \"http://10.0.0.5:7265/mcp/abcd2345\""));
     }
 }

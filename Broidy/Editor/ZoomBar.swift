@@ -77,9 +77,9 @@ struct ZoomBar: View {
     }
 }
 
-/// A button of the zoom bar: plain, in the accent color while it's on,
-/// and faint while there's nothing for it to do.
-private struct ZoomButton: View {
+/// A button of the zoom bar, or of the bar over it: plain, in the accent
+/// color while it's on, and faint while there's nothing for it to do.
+struct ZoomButton: View {
     let title: LocalizedStringKey
     let symbol: String
     let isOn: Bool

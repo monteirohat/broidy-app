@@ -26,7 +26,12 @@ Version 1.0.0, for iPadOS 18 or later, in English and Brazilian Portuguese.
   layers to hide, lock, copy and delete; the sequence it's sewn in, a color
   block at a time; threads from the charts of six makers.
 - **See**: the cloth as shapes, thread or stitch lines, with a grid and
-  rulers, and a player that sews the design a stitch at a time.
+  rulers, and a player that sews the design a stitch at a time. The eye in
+  the corner (over the zoom bar's arrow) has the grid, a dot at each needle
+  point, the jumps between one piece of thread and the next, and thread
+  drawn as thread or flat; and what the design is previewed on: a cloth of
+  any color, plain or in one of seventeen fabrics (a T-shirt's knit, denim,
+  a towel), which change nothing that's sewn.
 - **Export**: machine files (DST, EXP, PES, JEF, VP3), a picture (PNG), and
   an SVG that holds the whole design, which Broidy opens again.
 
@@ -75,6 +80,8 @@ back.
 
 It's off until you turn it on: the plug on the start screen opens it, with
 the address to give the agent and the command that adds it to Claude Code.
+The sparkle beside it turns it on too, and says what connects each of
+Claude Code, Codex and Antigravity.
 The agent has to be on the same network as the iPad, and Broidy has to be
 open. The address ends in a code that's the iPad's own; anyone on the
 network who has the address can change the designs while the server is on,

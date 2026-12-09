@@ -48,6 +48,23 @@ final class AppSettings {
         didSet { defaults.set(showsRulers, forKey: "rulers") }
     }
 
+    /// A dot shows where the needle goes down, at each stitch.
+    var showsNeedlePoints: Bool {
+        didSet { defaults.set(showsNeedlePoints, forKey: "needlePoints") }
+    }
+
+    /// The way the needle goes without sewing, from one piece of thread
+    /// to the next, shows on the cloth.
+    var showsJumps: Bool {
+        didSet { defaults.set(showsJumps, forKey: "jumps") }
+    }
+
+    /// Thread is drawn as thread, with the light along it. Off, it's a
+    /// flat line as wide.
+    var realisticThread: Bool {
+        didSet { defaults.set(!realisticThread, forKey: "flatThread") }
+    }
+
     /// The threads chosen lately, the latest first: a few, to offer again
     /// before the rest. And the chart the last was chosen from.
     private(set) var recentThreads: [ThreadColor] {
@@ -121,6 +138,9 @@ final class AppSettings {
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         showsRulers = defaults.bool(forKey: "rulers")
+        showsNeedlePoints = defaults.bool(forKey: "needlePoints")
+        showsJumps = defaults.bool(forKey: "jumps")
+        realisticThread = !defaults.bool(forKey: "flatThread")
         recentThreads = (defaults.array(forKey: "recentThreads") ?? []).compactMap(ThreadColor.init(kept:))
         threadChart = defaults.string(forKey: "threadChart") ?? ThreadCharts.basic
         ownThreads = (defaults.array(forKey: "ownThreads") ?? []).compactMap(ThreadColor.init(kept:))

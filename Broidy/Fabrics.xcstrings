@@ -1,0 +1,176 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Beanie": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gorro"
+          }
+        }
+      }
+    },
+    "Canvas": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lona"
+          }
+        }
+      }
+    },
+    "Corduroy": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veludo cotelê"
+          }
+        }
+      }
+    },
+    "Denim": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeans"
+          }
+        }
+      }
+    },
+    "Felt": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feltro"
+          }
+        }
+      }
+    },
+    "Leather": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couro"
+          }
+        }
+      }
+    },
+    "Linen": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Linho"
+          }
+        }
+      }
+    },
+    "Mesh": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Malha furadinha"
+          }
+        }
+      }
+    },
+    "Nylon": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Náilon"
+          }
+        }
+      }
+    },
+    "Polo": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Polo"
+          }
+        }
+      }
+    },
+    "Satin": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cetim"
+          }
+        }
+      }
+    },
+    "Sweater": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suéter"
+          }
+        }
+      }
+    },
+    "Sweatshirt": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moletom"
+          }
+        }
+      }
+    },
+    "T-shirt": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camiseta"
+          }
+        }
+      }
+    },
+    "Towel": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toalha"
+          }
+        }
+      }
+    },
+    "Twill": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sarja"
+          }
+        }
+      }
+    },
+    "Wool": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lã"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

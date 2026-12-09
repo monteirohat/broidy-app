@@ -73,7 +73,7 @@ struct DesignSettingsPanel: View {
 
                 section("Background") {
                     HStack(spacing: 10) {
-                        ForEach(Cloth.allCases) { option in
+                        ForEach(Cloth.ready) { option in
                             swatch(option)
                         }
                         Spacer(minLength: 0)
