@@ -226,16 +226,97 @@ Feedback: take a screenshot in the app, or Send Beta Feedback from TestFlight.
 
 ## Notas para a revisão da Apple (App Review)
 
+Respondem ao pedido de informações da revisão do 1.0.0 (3) (abaixo) e
+valem para os próximos envios: vão no campo **Notes** de App Review
+Information, no App Store Connect. Antes de colar, troque `[version]` pela
+versão do iPadOS em que o vídeo foi gravado. (O campo aceita até 4000
+caracteres: o texto tem cerca de 3600.)
+
 ```
-No account or sign-in is needed.
+Hello, and thank you for reviewing Broidy. Here is the information requested.
 
-To try it: tap New design, choose a hoop and Create. Draw with the Apple Pencil. Without a pencil, first turn on Settings (the gear on the start screen) › Draw with finger; otherwise a finger moves and zooms the cloth.
+1. Screen recording
+Attached: a recording on an iPad running iPadOS [version], of build 1.0.0 (3). It starts by launching the app from the Home Screen and shows the typical flow: a new design, drawing with the Apple Pencil, a shape filled as sashiko, text, downloading shapes, the warnings in the Layers panel, the player, and exporting a machine embroidery file. Broidy has no accounts or login, no content shared between users and no purchases, so there are none of those flows to show.
 
-The Player button sews the design a stitch at a time; Export makes machine embroidery files (DST, PES, JEF, VP3, EXP), a PNG or an SVG.
+2. Purpose and audience
+Broidy is for people who own a home or small-business embroidery machine (hobbyists, crafters, small shops making patches, monograms and gifts) and want to make their own designs. An embroidery machine sews from a stitch file (DST, PES, JEF…), and making one ("digitizing") usually takes costly desktop software and training. In Broidy you draw on the iPad and each Apple Pencil stroke becomes stitches as it's drawn; it warns about what's likely to go wrong when sewn, plays the design back stitch by stitch, and exports the file the machine reads. It's free and open source, with no account, ads or purchases.
 
-Network: the app goes online only for Get shapes (the Shapes tool › More shapes… › the arrow button at the top), which downloads a catalog of shapes, a JSON file, from the project's GitHub repository. Nothing about the user is sent.
+3. Setup and main features
+No login, credentials or sample files are needed.
+- Tap New design, choose a hoop, then Create.
+- Draw with the Apple Pencil, with the tool chosen at the left: running stitch, satin, fill, pen, eraser, shapes, text. Without a Pencil, first turn on Settings (the gear on the start screen) › Draw with finger; otherwise a finger moves and zooms the cloth.
+- Shapes tool: tap a shape to add it. More shapes… › the arrow at the top opens Get shapes, to download more.
+- Pick a filled shape, then Sashiko, to sew it in a Japanese pattern.
+- The warning sign in the Layers panel lists what's likely to go wrong when sewn.
+- The Player button sews the design a stitch at a time.
+- Export makes a machine file (DST, PES, JEF, VP3, EXP), a PNG or an SVG, to save in Files or share.
 
-The MCP server (the plug button on the start screen) is off by default. When it's turned on, it listens on the local network so that an AI agent on the same network can work on the designs; nothing is sent off the device.
+4. External services
+- GitHub (raw.githubusercontent.com): Get shapes downloads Broidy's public catalog of shapes, a JSON file in the project's repository, only when the user asks for it. Nothing about the user is sent, and no account is used.
+- Nothing else: no authentication, analytics, advertising, payment or AI services, and no third-party SDKs. Drawing, stitching, checking and exporting all happen on the device.
+- The optional MCP Server (the plug button on the start screen) is off by default. When the user turns it on, the app listens on the local network so that an AI assistant the user runs on their own computer can work on their designs. The app calls no AI service itself, and nothing leaves the local network.
 
-Broidy is open source (MIT License), with a stitch engine of its own.
+5. Regions
+The app works the same in every region, in English and Brazilian Portuguese. Its features and content don't differ by region.
+
+6. Regulated industries and third-party material
+Broidy is not in a regulated industry. The third-party material it includes is used under open licenses, listed in THIRD-PARTY-NOTICES.md in its repository: fonts under the SIL Open Font License and the Apache License 2.0, and thread color charts from open-source projects (pyembroidery, libembroidery, Respira) and from Madeira's public shade card, used only to name the thread nearest a color; the makers' names are theirs. The machine file formats are written so the user's own machine can read them.
+
+7. In-App Purchase
+None. Broidy is free, with nothing to buy.
+
+The source code is public at https://github.com/monteirohat/broidy-app (MIT License).
 ```
+
+## Revisão do 1.0.0 (3): Guideline 2.1, Information Needed
+
+Em 10/12/2026 a Apple parou a revisão do build 1.0.0 (3) com a diretriz
+**2.1 – Information Needed**. Não é uma falha encontrada no app: é o pedido
+de informações que a Apple costuma fazer a apps novos. Ela pediu, na
+resposta pelo App Store Connect e também no campo Notes:
+
+1. um vídeo do app num aparelho físico, com o sistema mais recente,
+   começando por abrir o app e mostrando o uso típico (e, se houvesse,
+   conta, login, apagar a conta, conteúdo entre usuários e compras: o
+   Broidy não tem nenhum);
+2. o propósito do app e o público, o problema que resolve;
+3. como usar as funções principais (login ou arquivos de exemplo, se
+   precisasse);
+4. os serviços externos que o app usa;
+5. se o app muda de uma região para outra;
+6. documentos de autorização, se fosse de setor regulado ou tivesse
+   material protegido de terceiros;
+7. o que se compra dentro do app.
+
+As respostas são as notas acima, conferidas no código: o único acesso à
+internet é o Get shapes (`Broidy/Model/ShapeDownloads.swift`, o
+`shapes/index.json` do repositório `broidy`), não há SDK de terceiros,
+login nem compras, o servidor MCP começa desligado, e as fontes e as
+cartelas de linha são as do THIRD-PARTY-NOTICES.md.
+
+### Gravar o vídeo
+
+- Num iPad físico, atualizado para a versão mais recente do iPadOS.
+- Com o build enviado, o **1.0.0 (3)**, instalado pelo TestFlight, não um
+  build do Xcode: o código já mudou depois do envio.
+- Pela Central de Controle, Gravação de Tela. Comece na tela inicial do
+  iPad e toque no ícone do Broidy: o vídeo tem de começar abrindo o app.
+- Roteiro, de 2 a 3 minutos, na ordem das instruções da nota (item 3):
+  1. New design › escolher o bastidor › Create;
+  2. desenhar um ponto corrido e um cetim com o Apple Pencil;
+  3. pôr uma forma e preenchê-la como Sashiko;
+  4. escrever um texto;
+  5. More shapes… › a seta no alto (Get shapes), baixando uma forma;
+  6. abrir o painel de camadas e tocar no aviso;
+  7. o Player, bordando o desenho ponto a ponto;
+  8. Export para DST ou PES, salvando em Arquivos.
+- Opcional: ligar e desligar o servidor MCP (o botão da tomada na tela
+  inicial).
+
+### Responder
+
+1. No App Store Connect, no app › a mensagem da revisão (App Review),
+   responda com o texto das notas, `[version]` preenchido, e anexe o
+   vídeo. Se o arquivo for grande demais para anexar, comprima-o ou mande
+   um link para ele.
+2. Cole o mesmo texto no campo **Notes** de App Review Information.
