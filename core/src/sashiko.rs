@@ -119,10 +119,12 @@ mod tests {
         assert!(crate::stitch_stroke(pen.clone(), large, 0x1D2F5F, false).points.len() * 3 < scales.points.len() * 2);
         let bean = StitchSettings { passes: Some(3), ..of(Some(SashikoPattern::Uroko)) };
         assert_eq!(crate::stitch_stroke(pen.clone(), bean, 0x1D2F5F, false).points.len() / 8, 3 * (scales.points.len() / 8 - 1) + 1);
-        // A border goes round what it's sewn over, as round a fill.
+        // A border goes round what it's sewn over, as round a fill sewn
+        // with no pull: a sashiko's stitches keep within its outline.
         let round = crate::border_lines(pen.clone(), Vec::new(), None, of(None), false);
         assert_eq!(round.len(), 1);
-        assert_eq!(round, crate::border_lines(pen, Vec::new(), None, StitchSettings { kind: StitchKind::Fill, ..crate::unset() }, false));
+        let fill = StitchSettings { kind: StitchKind::Fill, pull_mm: Some(0.0), ..crate::unset() };
+        assert_eq!(round, crate::border_lines(pen, Vec::new(), None, fill, false));
     }
 
     #[test]

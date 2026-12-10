@@ -156,10 +156,13 @@ enum Stitcher {
     /// The lines a border goes along round an object, mm, each back to
     /// where it begins: round what a fill covers and each hole in it,
     /// round a satin's column, round each letter of a text and what's
-    /// inside it, round a photo's frame. None, of what's a line itself.
+    /// inside it, round a photo's frame. Round the outside of the
+    /// object's stitches: as far past its outline as a fill's rows or a
+    /// satin's stitches are carried for the pull. None, of what's a line
+    /// itself.
     static func borderLines(of object: StitchObject) -> [[CGPoint]] {
         if object.photo != nil {
-            return borderLinesRound(outlines: [packed(object.frame)], evenOdd: false).map(places)
+            return borderLinesRound(outlines: [packed(object.frame)], evenOdd: false, sewn: nil).map(places)
         }
         if let text = object.text {
             var named = text
@@ -170,7 +173,7 @@ enum Stitcher {
             )
             // (A font drawn in lines has no outline to go round.)
             guard outline.filled else { return [] }
-            return borderLinesRound(outlines: outline.lines, evenOdd: outline.evenOdd).map(places)
+            return borderLinesRound(outlines: outline.lines, evenOdd: outline.evenOdd, sewn: object.settings).map(places)
         }
         let holes = StitchObject.areas.contains(object.settings.kind) ? object.holes : []
         return BroidyCore.borderLines(
