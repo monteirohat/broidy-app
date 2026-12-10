@@ -143,11 +143,13 @@ version = "0.1.0"
 dependencies = [
  "i_overlay",
  "i_triangle",
+ "kurbo",
  "miniz_oxide 0.8.9",
  "png",
  "serde",
  "serde_json",
  "usvg",
+ "vectorcraft-trace",
  "zune-jpeg",
 ]
 
@@ -548,6 +550,7 @@ dependencies = [
  "arrayvec",
  "euclid",
  "polycool",
+ "serde",
  "smallvec",
 ]
 
@@ -907,6 +910,9 @@ name = "smallvec"
 version = "1.16.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3244542535d5de959d90ec55d1b5ff0fd2bb7b1310223907d5f11932847f7b59"
+dependencies = [
+ "serde",
+]
 
 [[package]]
 name = "smawk"
@@ -1310,6 +1316,24 @@ dependencies = [
  "unicode-script",
  "unicode-vo",
  "xmlwriter",
+]
+
+[[package]]
+name = "vectorcraft-geom"
+version = "0.25.1"
+dependencies = [
+ "kurbo",
+ "serde",
+]
+
+[[package]]
+name = "vectorcraft-trace"
+version = "0.25.1"
+dependencies = [
+ "kurbo",
+ "serde",
+ "thiserror",
+ "vectorcraft-geom",
 ]
 
 [[package]]

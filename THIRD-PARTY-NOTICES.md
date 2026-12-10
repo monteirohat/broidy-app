@@ -88,6 +88,34 @@ Those texts stay under the Apache License 2.0: Broidy's MIT License
 doesn't cover them. The rest of the app, and the engine it's built on,
 is Broidy's own code and isn't taken from ZigZag.
 
+## VectorCraft
+
+<https://github.com/storytold/vectorcraft>, MIT License (it's offered under that or the Apache License 2.0), Copyright (c) 2026 ArtCraft Team and the VectorCraft contributors.
+
+- Image Trace: how the engine finds the regions of a picture and their
+  outlines where a picture is made shapes to sew. Its `crates/trace` and
+  `crates/geom`, at commit `9c11c47`, are built into the engine from the
+  `vendor/` folder of Broidy's engine repository, changed only as that
+  folder's README says (reading picture files is taken out).
+
+> Permission is hereby granted, free of charge, to any person obtaining a copy
+> of this software and associated documentation files (the "Software"), to deal
+> in the Software without restriction, including without limitation the rights
+> to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+> copies of the Software, and to permit persons to whom the Software is
+> furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all
+> copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+> IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+> FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+> AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+> LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+> OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+> SOFTWARE.
+
 ## Madeira's shade card
 
 - The thread chart of Madeira Polyneon: each thread's number and color,
@@ -127,6 +155,7 @@ makes them Modified Versions.
 The engine and `core/` are built with these Rust crates, each used under
 the MIT License (all are offered under it, alongside others): `serde`,
 `serde_json`, `base64`, `i_overlay`, `png`, `image-webp`, `zune-jpeg`,
-`usvg`, `miniz_oxide`, and what they in turn depend on. The bridge between
+`usvg`, `miniz_oxide`, `kurbo` and `thiserror` (which VectorCraft's
+tracer is built with), and what they in turn depend on. The bridge between
 Swift and Rust is made with `uniffi`, under the Mozilla Public License 2.0
 (<https://github.com/mozilla/uniffi-rs>).
