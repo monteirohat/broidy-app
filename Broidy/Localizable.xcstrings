@@ -4780,6 +4780,66 @@
           }
         }
       }
+    },
+    "Flash": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flash"
+          }
+        }
+      }
+    },
+    "Reef": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reef"
+          }
+        }
+      }
+    },
+    "Coral": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coral"
+          }
+        }
+      }
+    },
+    "Maze": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Labirinto"
+          }
+        }
+      }
+    },
+    "Detail": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detalhe"
+          }
+        }
+      }
+    },
+    "One line of running stitch wandering over the photo, never crossing itself: its loops close together where it's dark, far apart where it's light. Resize it or change these, and it's sewn again.": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uma só linha de ponto corrido que passeia pela foto sem nunca se cruzar: as voltas juntas onde a foto é escura, afastadas onde é clara. Redimensione-a ou altere estes ajustes, e ela é bordada de novo."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

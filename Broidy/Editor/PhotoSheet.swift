@@ -2,7 +2,9 @@ import SwiftUI
 import BroidyCore
 
 /// A picture about to be sewn as a photo: how it will look in thread, and
-/// how wide it is, which way its rows run, how close they are, its
+/// how wide it is, the way it's sewn (Flash's rows, with which way they
+/// run and how close they are; or Reef's one wandering line, with how it
+/// goes, how close its loops are and how its features stand out), its
 /// contrast, the cloth it's for and whether its background is sewn. Placed,
 /// it's an object in the middle of the hoop, to move and size, and to set
 /// otherwise in the panel of stitches.
@@ -17,6 +19,9 @@ struct PhotoSheet: View {
     @State private var lines: [[CGPoint]] = []
     @State private var tried = false
     @State private var showingOriginal = false
+    /// How far apart the other style's rows, or loops, were left: each
+    /// keeps its own while the other is tried.
+    @State private var otherSpacing: Double?
 
     init(model: DesignModel, photo: PhotoSource) {
         self.model = model
@@ -33,6 +38,7 @@ struct PhotoSheet: View {
 
     private var dark: Bool { settings.darkFabric == true }
     private var bare: Bool { settings.removeBackground == true }
+    private var reef: Bool { settings.reef == true }
     private var thread: ThreadColor { Photo.thread(onDark: dark) }
     private var stitches: Int { lines.reduce(0) { $0 + $1.count } }
 
@@ -77,15 +83,52 @@ struct PhotoSheet: View {
                         SliderRow(title: "Width", value: width, range: widths, shown: model.unit.text(mm: width, places: 1)) { to in
                             width = (to * 2).rounded() / 2
                         } done: {}
-                        SliderRow(title: "Angle", value: settings.angle ?? 0, range: -90...90, shown: "\(Int((settings.angle ?? 0).rounded()))°") { to in
-                            settings.angle = to.rounded()
-                        } done: {}
-                        SliderRow(
-                            title: "Spacing", value: settings.spacingMm ?? Photo.spacing, range: Photo.spacings,
-                            shown: model.unit.text(mm: settings.spacingMm ?? Photo.spacing, places: 2)
-                        ) { to in
-                            settings.spacingMm = (to * 20).rounded() / 20
-                        } done: {}
+                        // The way it's sewn (their own names, in any
+                        // language), then what there is to set of that way.
+                        SettingRow(title: "Style") {
+                            Picker("Style", selection: Binding(get: { reef }, set: { to in
+                                guard to != reef else { return }
+                                settings.reef = to ? true : nil
+                                (settings.spacingMm, otherSpacing) = (otherSpacing, settings.spacingMm)
+                            })) {
+                                Text("Flash").tag(false)
+                                Text("Reef").tag(true)
+                            }
+                            .pickerStyle(.segmented)
+                            .labelsHidden()
+                            .accessibilityIdentifier("photo-style")
+                        }
+                        if reef {
+                            SettingRow(title: "Line") {
+                                Picker("Line", selection: Binding(get: { settings.maze == true }, set: { settings.maze = $0 ? true : nil })) {
+                                    Text("Coral").tag(false)
+                                    Text("Maze").tag(true)
+                                }
+                                .pickerStyle(.segmented)
+                                .labelsHidden()
+                                .accessibilityIdentifier("photo-line")
+                            }
+                            SliderRow(
+                                title: "Spacing", value: settings.spacingMm ?? Photo.loops, range: Photo.loopSpacings,
+                                shown: model.unit.text(mm: settings.spacingMm ?? Photo.loops, places: 2)
+                            ) { to in
+                                settings.spacingMm = (to * 20).rounded() / 20
+                            } done: {}
+                            let detail = settings.detail ?? Photo.detail
+                            SliderRow(title: "Detail", value: detail, range: Photo.details, shown: detail.formatted(.number.precision(.fractionLength(1)))) { to in
+                                settings.detail = (to * 10).rounded() / 10
+                            } done: {}
+                        } else {
+                            SliderRow(title: "Angle", value: settings.angle ?? 0, range: -90...90, shown: "\(Int((settings.angle ?? 0).rounded()))°") { to in
+                                settings.angle = to.rounded()
+                            } done: {}
+                            SliderRow(
+                                title: "Spacing", value: settings.spacingMm ?? Photo.spacing, range: Photo.spacings,
+                                shown: model.unit.text(mm: settings.spacingMm ?? Photo.spacing, places: 2)
+                            ) { to in
+                                settings.spacingMm = (to * 20).rounded() / 20
+                            } done: {}
+                        }
                         SliderRow(title: "Contrast", value: settings.contrast ?? 0, range: -100...100, shown: "\(Int((settings.contrast ?? 0).rounded()))") { to in
                             settings.contrast = to.rounded()
                         } done: {}
@@ -111,7 +154,11 @@ struct PhotoSheet: View {
                             } done: {}
                         }
                     }
-                    Text("One thread in rows across the photo: wide where it's dark, a single line where it's light. Resize it or change these, and it's sewn again.")
+                    Text(
+                        reef
+                            ? "One line of running stitch wandering over the photo, never crossing itself: its loops close together where it's dark, far apart where it's light. Resize it or change these, and it's sewn again."
+                            : "One thread in rows across the photo: wide where it's dark, a single line where it's light. Resize it or change these, and it's sewn again."
+                    )
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading)

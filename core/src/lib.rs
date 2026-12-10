@@ -279,6 +279,20 @@ pub struct StitchSettings {
     /// 0 to 1.
     #[uniffi(default = None)]
     pub tolerance: Option<f64>,
+    /// A photo sewn as Reef: one line of running stitch wandering over
+    /// the picture, its loops close where it's dark (`spacing_mm` is then
+    /// how far apart they are where it's darkest, 0.6 to 3). Left out, as
+    /// Flash: in rows, `spacing_mm` apart (0.8 to 4) at `angle`.
+    #[uniffi(default = None)]
+    pub reef: Option<bool>,
+    /// A Reef photo's line in long winding passages, a maze: left out, in
+    /// short twigs branching every way, as coral.
+    #[uniffi(default = None)]
+    pub maze: Option<bool>,
+    /// How much a Reef photo's features stand out of their shading, 0 (as
+    /// the picture) to 2: 1, left out.
+    #[uniffi(default = None)]
+    pub detail: Option<f64>,
     /// A sashiko's pattern: the hemp leaf, with none said. (Its size is
     /// `cell_mm`, its stitches `length_mm` long, each sewn `passes` times;
     /// it's turned `angle` degrees.)
@@ -1150,6 +1164,9 @@ pub(crate) fn unset() -> StitchSettings {
         dark_fabric: None,
         remove_background: None,
         tolerance: None,
+        reef: None,
+        maze: None,
+        detail: None,
         sashiko: None,
         pressure_width: false,
     }
@@ -1400,6 +1417,9 @@ mod tests {
             dark_fabric: None,
             remove_background: None,
             tolerance: None,
+            reef: None,
+            maze: None,
+            detail: None,
             sashiko: None,
             pressure_width: false,
         }
@@ -2338,6 +2358,30 @@ mod tests {
         let again = stitch_photo(read.photo.clone().expect("its picture"), read.line.clone(), read.settings.clone(), read.thread);
         let (was, is) = (sewn.points.len() as f64 / 8.0, again.points.len() as f64 / 8.0);
         assert!((was - is).abs() < was * 0.05, "{was} stitches, then {is}");
+        assert_eq!((read.settings.reef, read.settings.maze, read.settings.detail), (None, None, None));
+
+        // One sewn as Reef is read back as Reef, set as it was.
+        let reef = StitchSettings {
+            reef: Some(true),
+            maze: Some(true),
+            detail: Some(1.5),
+            spacing_mm: Some(1.2),
+            contrast: Some(25.0),
+            ..plain(StitchKind::Photo)
+        };
+        let picture = halves();
+        let sewn = stitch_photo(picture.clone(), corners(frame), reef.clone(), 0x1D2238);
+        assert!(sewn.points.len() / 8 > 200);
+        let samples: Vec<u8> =
+            frame.iter().flat_map(|&(x, y)| [x, y, 1.0, 1.0]).flat_map(f32::to_le_bytes).collect();
+        let written = ExportObject { photo: Some(picture), sewn, exact: true, ..object("Portrait", samples, reef, 0x1D2238) };
+        let opened = open_svg(export_svg("Photo".to_string(), 130.0, 180.0, vec![written], Vec::new())).expect("read");
+        let read = &opened.objects[0];
+        assert_eq!(read.settings.kind, StitchKind::Photo);
+        assert!(read.photo.is_some(), "a Reef photo isn't a photo any more");
+        assert_eq!((read.settings.reef, read.settings.maze, read.settings.detail), (Some(true), Some(true), Some(1.5)));
+        assert_eq!((read.settings.spacing_mm, read.settings.angle), (Some(1.2), None));
+        assert_eq!(read.settings.contrast, Some(25.0));
     }
 
     #[test]

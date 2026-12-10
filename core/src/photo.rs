@@ -1,5 +1,7 @@
-//! A photo, sewn by its light and dark: one thread in rows across the
-//! picture, wide where it's dark and a single line where it's light.
+//! A photo, sewn by its light and dark in one thread: as Flash, in rows
+//! across the picture, wide where it's dark and a single line where it's
+//! light; or as Reef, one line of running stitch wandering over it, its
+//! loops close where it's dark.
 //!
 //! The picture is handed over once ([`photo_picture`]) and kept on this
 //! side of the bridge; what crosses it each time the photo is sewn is its
@@ -9,7 +11,10 @@ use crate::curve::places_in;
 use crate::{Sewn, StitchSettings, color_of, pieces_of, sewn_of};
 use base64::Engine;
 use broidy_engine::geom::{Path, Point};
-use broidy_engine::model::{Color, Design, FlashRows, Image, ImageId, Object, PhotoStitch, PhotoStyle, Stitch};
+use broidy_engine::model::{
+    Color, Design, FlashRows, Image, ImageId, Object, PhotoStitch, PhotoStyle, ReefLine, Stitch,
+};
+use broidy_engine::stitch::photo::reef;
 use std::sync::Arc;
 
 /// How far apart a photo's rows can be, mm: never closer than they can
@@ -103,12 +108,23 @@ impl PhotoPicture {
         let mut image: Image = self.image.clone();
         image.id = id;
         design.images.push(image);
-        let photo = PhotoStitch {
-            style: PhotoStyle::Flash(FlashRows {
+        let style = if s.reef == Some(true) {
+            let usual = ReefLine::default();
+            PhotoStyle::Reef(ReefLine {
+                spacing: s.spacing_mm.map_or(usual.spacing, |v| v.clamp(*reef::SPACING.start(), *reef::SPACING.end())),
+                detail: s.detail.map_or(usual.detail, |v| v.clamp(*reef::DETAIL.start(), *reef::DETAIL.end())),
+                winding: if s.maze == Some(true) { ReefLine::MAZE } else { ReefLine::CORAL },
+                ..usual
+            })
+        } else {
+            PhotoStyle::Flash(FlashRows {
                 angle: s.angle.map_or(0.0, |v| v.clamp(-90.0, 90.0)),
                 spacing: s.spacing_mm.map_or(FlashRows::default().spacing, |v| v.clamp(SPACING_MM.0, SPACING_MM.1)),
                 ..FlashRows::default()
-            }),
+            })
+        };
+        let photo = PhotoStitch {
+            style,
             contrast: s.contrast.map_or(0.0, |v| v.clamp(-100.0, 100.0)),
             dark_cloth: s.dark_fabric.unwrap_or(false),
             background: (s.remove_background == Some(true))
@@ -148,15 +164,18 @@ pub fn photo_picture_kept(source: String) -> Option<Arc<PhotoPicture>> {
     PhotoPicture::of(&source).map(Arc::new)
 }
 
-/// A photo's needle points: `picture` sewn in rows over its frame, in
-/// `thread` (0xRRGGBB).
+/// A photo's needle points: `picture` sewn over its frame, in `thread`
+/// (0xRRGGBB): in rows, or with `reef` as one wandering line.
 ///
 /// `corners`: the frame, four places (`f32` pairs, mm) from the
 /// picture's top left, clockwise: wherever it's been moved, turned,
 /// stretched or turned over to. The rows are sewn anew at the size it is.
 /// `settings`: which way the rows run from the frame's top edge (`angle`),
-/// how far apart they are (`spacing_mm`, 0.8 to 4), and `contrast`,
-/// `dark_fabric`, `remove_background` and `tolerance`.
+/// how far apart they are (`spacing_mm`, 0.8 to 4); or, with `reef`, how
+/// the line goes (`maze`), how far apart its loops are where the picture
+/// is darkest (`spacing_mm`, 0.6 to 3) and how its features stand out
+/// (`detail`, 0 to 2); and `contrast`, `dark_fabric`, `remove_background`
+/// and `tolerance`.
 ///
 /// Nothing, where it can't be sewn: a frame under 5 mm or over a metre
 /// across, more stitches than a photo may have, or nothing of the picture
@@ -323,6 +342,51 @@ pub(crate) mod tests {
         let at = points(&stitch_photo(halves(), over, photo(), 0));
         let dark = at.iter().filter(|p| p.0 > 0.0).count();
         assert!(dark > (at.len() - dark) * 3);
+    }
+
+    #[test]
+    fn a_photo_is_sewn_as_reef_in_one_wandering_line_with_its_loops_close_where_its_dark() {
+        let frame = corners([(-30.0, -20.0), (30.0, -20.0), (30.0, 20.0), (-30.0, 20.0)]);
+        let reef = StitchSettings { reef: Some(true), ..photo() };
+        let rows = points(&stitch_photo(halves(), frame.clone(), photo(), 0x1d2238));
+        let sewn = stitch_photo(halves(), frame.clone(), reef.clone(), 0x1d2238);
+        let at = points(&sewn);
+        // One line of running stitch, no thread cut: another sewing than
+        // the rows, inside the frame, with most of it on the dark half.
+        assert!(at.len() > 300 && at.len() != rows.len(), "{} stitches, {} in rows", at.len(), rows.len());
+        assert_eq!(sewn.pieces.len(), 1);
+        assert!(at.iter().all(|&(x, y)| x.abs() <= 30.05 && y.abs() <= 20.05));
+        let dark = at.iter().filter(|p| p.0 < 0.0).count();
+        assert!(dark > (at.len() - dark) * 2, "{dark} of {} on the dark side", at.len());
+        // The same settings, the same line.
+        assert_eq!(points(&stitch_photo(halves(), frame.clone(), reef.clone(), 0)), at);
+        // Its loops further apart: fewer stitches. (And no further apart,
+        // or closer, than a line can be.)
+        let open = points(&stitch_photo(halves(), frame.clone(), StitchSettings { spacing_mm: Some(2.0), ..reef.clone() }, 0));
+        assert!(open.len() < at.len() * 3 / 4, "{} of {}", open.len(), at.len());
+        let closest = stitch_photo(halves(), frame.clone(), StitchSettings { spacing_mm: Some(0.6), ..reef.clone() }, 0);
+        let closer = stitch_photo(halves(), frame.clone(), StitchSettings { spacing_mm: Some(0.1), ..reef.clone() }, 0);
+        assert_eq!(closer.points, closest.points);
+        // As a maze, and with its features made more of, it's another line.
+        let maze = points(&stitch_photo(halves(), frame.clone(), StitchSettings { maze: Some(true), ..reef.clone() }, 0));
+        assert!(maze.len() > 300 && maze != at);
+        // (Of a picture with shading to stand out of: a soft dark spot
+        // on a ground that lightens across.)
+        let shaded = photo_picture(png(120, 80, |x, y| {
+            let (dx, dy) = (x as f64 - 60.0, y as f64 - 40.0);
+            let spot = 90.0 * (-(dx * dx + dy * dy) / 400.0).exp();
+            let tone = (90.0 + x as f64 - spot).clamp(0.0, 255.0) as u8;
+            [tone, tone, tone, 255]
+        }))
+        .expect("a picture");
+        let plain = points(&stitch_photo(shaded.clone(), frame.clone(), StitchSettings { detail: Some(0.0), ..reef.clone() }, 0));
+        let detailed = points(&stitch_photo(shaded, frame.clone(), StitchSettings { detail: Some(2.0), ..reef.clone() }, 0));
+        assert!(plain.len() > 300 && detailed.len() > 300 && detailed != plain);
+        // (What's Reef's is nothing to rows, and an angle nothing to Reef.)
+        let said = StitchSettings { maze: Some(true), detail: Some(2.0), ..photo() };
+        assert_eq!(points(&stitch_photo(halves(), frame.clone(), said, 0x1d2238)), rows);
+        let turned = StitchSettings { angle: Some(45.0), ..reef };
+        assert_eq!(points(&stitch_photo(halves(), frame, turned, 0)), at);
     }
 
     #[test]

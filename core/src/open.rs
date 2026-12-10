@@ -12,7 +12,9 @@ use crate::{
 use broidy_engine::geom::polyline::{self, Measured};
 use broidy_engine::geom::{FLATTEN_TOLERANCE, Point, Segment};
 use broidy_engine::io::svg::{SvgOptions, import_svg};
-use broidy_engine::model::{Align, Baseline, Carry, Image, Lettering, Object, PhotoStyle, SatinColumn, SatinStyle, Stitch};
+use broidy_engine::model::{
+    Align, Baseline, Carry, Image, Lettering, Object, PhotoStyle, ReefLine, SatinColumn, SatinStyle, Stitch,
+};
 
 /// An object read from a drawing: what it's called, its thread, how it's
 /// sewn, and what it is: a line (`f32` pairs, mm; back to its first where
@@ -183,14 +185,21 @@ fn settings_of(stitch: &Stitch) -> StitchSettings {
             ..unset()
         },
         Stitch::Photo(photo) => {
-            let (angle, spacing) = match &photo.style {
-                PhotoStyle::Flash(rows) => (Some(rows.angle), Some(rows.spacing)),
-                PhotoStyle::Reef(_) => (None, None),
+            // (A Reef line nearer a maze than coral is a maze.)
+            let (angle, spacing, reef) = match &photo.style {
+                PhotoStyle::Flash(rows) => (Some(rows.angle), Some(rows.spacing), None),
+                PhotoStyle::Reef(line) => {
+                    let maze = line.winding > (ReefLine::CORAL + ReefLine::MAZE) / 2.0;
+                    (None, Some(line.spacing), Some((maze, line.detail)))
+                }
             };
             StitchSettings {
                 kind: StitchKind::Photo,
                 angle,
                 spacing_mm: spacing,
+                reef: reef.map(|_| true),
+                maze: reef.and_then(|(maze, _)| maze.then_some(true)),
+                detail: reef.map(|(_, detail)| detail),
                 contrast: Some(photo.contrast),
                 dark_fabric: Some(photo.dark_cloth),
                 remove_background: photo.background.map(|_| true),
@@ -289,15 +298,16 @@ pub(crate) fn read(object: &Object, images: &[Image], out: &mut Vec<OpenedObject
         return;
     }
     match &object.stitch {
-        // A photo, in its frame of four corners: a photo still. (One
-        // whose picture isn't there, or can't be read, or whose frame is
-        // some other shape now, is filled: there's no sewing it here.)
+        // A photo, in its frame of four corners: a photo still, sewn in
+        // rows or as one wandering line as it was. (One whose picture
+        // isn't there, or can't be read, or whose frame is some other
+        // shape now, is filled: there's no sewing it here.)
         Stitch::Photo(photo) => {
             let picture = images
                 .iter()
                 .find(|image| image.id == photo.image)
                 .and_then(|image| crate::PhotoPicture::of_file(image.data().to_vec()));
-            if let ([frame], Some(picture), PhotoStyle::Flash(_)) = (&flat[..], picture, &photo.style)
+            if let ([frame], Some(picture)) = (&flat[..], picture)
                 && frame.points.len() == 4
             {
                 out.push(OpenedObject {

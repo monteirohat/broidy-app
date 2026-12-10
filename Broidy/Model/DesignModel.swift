@@ -1136,6 +1136,18 @@ final class DesignModel: Identifiable {
         endAdjusting()
     }
 
+    /// Sews a photo picked the other way: as Reef's one wandering line, or
+    /// as Flash's rows, set as that style first comes (rows 1.6 mm apart
+    /// and loops 0.8 mm apart aren't the same thing). Its contrast, its
+    /// cloth and its background are kept. One change.
+    func setPhotoStyle(reef: Bool) {
+        setSelection {
+            guard $0.kind == .photo, ($0.reef == true) != reef else { return }
+            $0.reef = reef ? true : nil
+            ($0.spacingMm, $0.angle, $0.maze, $0.detail) = (nil, nil, nil, nil)
+        }
+    }
+
     /// Something picked is a photo: it isn't sewn as another kind.
     var photoPicked: Bool {
         objects.contains { selection.contains($0.id) && $0.photo != nil }
@@ -2329,7 +2341,7 @@ final class DesignModel: Identifiable {
         // (A motif fill keeps its motif: that's what it is, not how it's set.)
         // (Nor a sashiko its pattern.)
         setSelection {
-            $0 = StitchSettings(kind: $0.kind, motif: $0.motif, darkFabric: $0.darkFabric, sashiko: $0.sashiko, pressureWidth: $0.pressureWidth)
+            $0 = StitchSettings(kind: $0.kind, motif: $0.motif, darkFabric: $0.darkFabric, reef: $0.reef, sashiko: $0.sashiko, pressureWidth: $0.pressureWidth)
         }
     }
 

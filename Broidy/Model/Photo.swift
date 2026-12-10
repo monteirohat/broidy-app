@@ -37,6 +37,14 @@ nonisolated enum Photo {
     /// How far apart its rows are, mm, and how close or far they can be.
     static let spacing = 1.6
     static let spacings = 0.8...4.0
+    /// Sewn as Reef, one wandering line: how far apart its loops are
+    /// where the picture is darkest, mm, and how close or far they can be;
+    /// and how much its features stand out of their shading, and how
+    /// little or much they can.
+    static let loops = 0.8
+    static let loopSpacings = 0.6...3.0
+    static let detail = 1.0
+    static let details = 0.0...2.0
     /// How unlike its edges a picture can be and still be background.
     static let tolerance = 0.3
     /// The narrowest and the shortest a photo is sewn, mm.

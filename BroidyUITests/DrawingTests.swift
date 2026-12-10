@@ -5060,6 +5060,97 @@ final class DrawingTests: XCTestCase {
         XCTAssertEqual(stitchCount, asShown)
     }
 
+    func testAPhotoIsSewnAsReefFromItsSheetAndSetBackToFlashInThePanel() {
+        // (The app is told a picture's been chosen: a dark disc to the
+        // left of a light ground.)
+        app.terminate()
+        app.launchArguments += ["-pickPhoto"]
+        app.launch()
+        startDesign()
+        app.buttons["Layers"].tap()
+        let add = app.buttons["layers-add"]
+        XCTAssertTrue(add.waitForExistence(timeout: 5), "nothing to add with")
+        add.tap()
+        let photoItem = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Photo…'")).firstMatch
+        XCTAssertTrue(photoItem.waitForExistence(timeout: 5), "no photo to add")
+        photoItem.tap()
+        XCTAssertTrue(app.navigationBars["Photo"].waitForExistence(timeout: 5), "the photo isn't shown to be set")
+        let said = app.descendants(matching: .any)["photo-stitches"]
+        func sewn() -> Int {
+            Int((said.label.components(separatedBy: " stitches").first ?? "").filter(\.isNumber)) ?? -1
+        }
+        func hold(_ what: String, until so: @escaping () -> Bool) {
+            let done = expectation(for: NSPredicate { _, _ in so() }, evaluatedWith: nil)
+            wait(for: [done], timeout: 15)
+            XCTAssertTrue(so(), what)
+        }
+        XCTAssertTrue(said.waitForExistence(timeout: 5))
+        hold("it's never sewn") { sewn() > 0 }
+        let rows = sewn()
+
+        // The way it's sewn: Flash's rows as it comes, or Reef's one
+        // wandering line, which has its own things to set where Flash has
+        // its rows' angle.
+        let style = app.segmentedControls["photo-style"]
+        XCTAssertTrue(style.waitForExistence(timeout: 5), "no style to choose")
+        XCTAssertTrue(style.buttons["Flash"].isSelected)
+        XCTAssertFalse(app.segmentedControls["photo-line"].exists)
+        style.buttons["Reef"].tap()
+        hold("it's sewn in rows still") { sewn() > 0 && sewn() != rows }
+        let coral = sewn()
+        let line = app.segmentedControls["photo-line"]
+        XCTAssertTrue(line.waitForExistence(timeout: 5), "no line to choose")
+        XCTAssertTrue(line.buttons["Coral"].isSelected)
+        for name in ["Width", "Spacing", "Detail", "Contrast"] {
+            XCTAssertTrue(app.sliders[name].exists, "no \(name) to set")
+        }
+        XCTAssertFalse(app.sliders["Angle"].exists, "an angle, of a line that wanders")
+        // (Its loops as far apart as Reef's first are, not as Flash's rows.)
+        XCTAssertEqual(setting("Spacing"), 0.8, accuracy: 0.001)
+        shoot("photo-sheet-reef")
+        // In long winding passages it's another line.
+        line.buttons["Maze"].tap()
+        hold("the same line") { sewn() > 0 && sewn() != coral }
+        let maze = sewn()
+        shoot("photo-sheet-reef-maze")
+        // Back to Flash and to Reef again, each is as it was left.
+        style.buttons["Flash"].tap()
+        hold("its rows aren't as they were") { sewn() == rows }
+        XCTAssertEqual(setting("Spacing"), 1.6, accuracy: 0.001)
+        XCTAssertTrue(app.sliders["Angle"].exists)
+        style.buttons["Reef"].tap()
+        hold("its line isn't as it was") { sewn() == maze }
+        XCTAssertTrue(app.segmentedControls["photo-line"].buttons["Maze"].isSelected)
+
+        // Placed, it's sewn as that line.
+        app.buttons["photo-place"].tap()
+        XCTAssertTrue(app.navigationBars["Photo"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(layer("Photo 1").waitForExistence(timeout: 5), "no photo among the layers")
+        XCTAssertEqual(stitchCount, maze)
+        app.buttons["Layers"].tap()
+        shoot("photo-placed-reef")
+
+        // The panel of stitches has the same Style, and Reef's rows under
+        // it: set to Flash there it's sewn in rows as Flash first comes,
+        // one change to undo.
+        app.buttons["Stitches"].tap()
+        XCTAssertTrue(app.sliders["Detail"].waitForExistence(timeout: 5), "Reef's settings aren't there")
+        XCTAssertTrue(app.buttons["Maze"].exists && app.buttons["Coral"].exists)
+        XCTAssertFalse(app.sliders["Angle"].exists)
+        shoot("photo-panel-reef")
+        app.buttons["Flash"].tap()
+        XCTAssertTrue(app.sliders["Angle"].waitForExistence(timeout: 5), "Flash's settings aren't there")
+        XCTAssertFalse(app.sliders["Detail"].exists)
+        XCTAssertEqual(setting("Spacing"), 1.6, accuracy: 0.001)
+        XCTAssertEqual(stitchCount, rows)
+        app.buttons["Undo"].tap()
+        XCTAssertTrue(app.sliders["Detail"].waitForExistence(timeout: 5))
+        XCTAssertEqual(stitchCount, maze)
+        // Its line in short twigs again: the line the sheet first showed.
+        app.buttons["Coral"].tap()
+        XCTAssertEqual(stitchCount, coral)
+    }
+
     /// The color on the screen at a place (as shares of its width and
     /// height), a few pixels there taken together: red, green and blue,
     /// each 0 to 255.

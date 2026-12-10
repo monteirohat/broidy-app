@@ -201,8 +201,28 @@ struct StitchSettingsForm: View {
             sashiko
         case .photo:
             let bare = settings.removeBackground == true
-            degrees("Angle", \.angle, in: -90...90)
-            length("Spacing", \.spacingMm, usual: Photo.spacing, in: Photo.spacings, step: 0.05)
+            let reef = settings.reef == true
+            // The way it's sewn (Flash's rows, Reef's one wandering line:
+            // their own names, in any language), then what there is to
+            // set of that way.
+            choice("Style", [(false, "Flash"), (true, "Reef")], reef) { reef in
+                model.setPhotoStyle(reef: reef)
+            }
+            if reef {
+                choice("Line", [(false, "Coral"), (true, "Maze")], settings.maze == true) { maze in
+                    model.setSelection { $0.maze = maze ? true : nil }
+                }
+                length("Spacing", \.spacingMm, usual: Photo.loops, in: Photo.loopSpacings, step: 0.05)
+                let detail = settings.detail ?? Photo.detail
+                SliderRow(title: "Detail", value: detail, range: Photo.details, shown: detail.formatted(.number.precision(.fractionLength(1)))) { to in
+                    model.adjustSelection { $0.detail = (to * 10).rounded() / 10 }
+                } done: {
+                    model.endAdjusting()
+                }
+            } else {
+                degrees("Angle", \.angle, in: -90...90)
+                length("Spacing", \.spacingMm, usual: Photo.spacing, in: Photo.spacings, step: 0.05)
+            }
             SliderRow(
                 title: "Contrast", value: (settings.contrast ?? 0).rounded(), range: -100...100,
                 shown: "\(Int((settings.contrast ?? 0).rounded()))"
@@ -225,7 +245,11 @@ struct StitchSettingsForm: View {
                     model.endAdjusting()
                 }
             }
-            Text("One thread in rows across the photo: wide where it's dark, a single line where it's light. Resize it or change these, and it's sewn again.")
+            Text(
+                reef
+                    ? "One line of running stitch wandering over the photo, never crossing itself: its loops close together where it's dark, far apart where it's light. Resize it or change these, and it's sewn again."
+                    : "One thread in rows across the photo: wide where it's dark, a single line where it's light. Resize it or change these, and it's sewn again."
+            )
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
