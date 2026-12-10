@@ -228,15 +228,16 @@ Feedback: take a screenshot in the app, or Send Beta Feedback from TestFlight.
 
 Respondem ao pedido de informações da revisão do 1.0.0 (3) (abaixo) e
 valem para os próximos envios: vão no campo **Notes** de App Review
-Information, no App Store Connect. Antes de colar, troque `[version]` pela
-versão do iPadOS em que o vídeo foi gravado. (O campo aceita até 4000
-caracteres: o texto tem cerca de 3600.)
+Information, no App Store Connect. A versão do iPadOS no item 1 é a do
+iPad em que o vídeo do 1.0.0 (3) foi gravado (26.6.2): num vídeo novo,
+troque-a pela do aparelho. (O campo aceita até 4000 caracteres: o texto
+tem cerca de 3600.)
 
 ```
 Hello, and thank you for reviewing Broidy. Here is the information requested.
 
 1. Screen recording
-Attached: a recording on an iPad running iPadOS [version], of build 1.0.0 (3). It starts by launching the app from the Home Screen and shows the typical flow: a new design, drawing with the Apple Pencil, a shape filled as sashiko, text, downloading shapes, the warnings in the Layers panel, the player, and exporting a machine embroidery file. Broidy has no accounts or login, no content shared between users and no purchases, so there are none of those flows to show.
+Attached: a recording on an iPad running iPadOS 26.6.2, of build 1.0.0 (3). It starts by launching the app from the Home Screen and shows the typical flow: a new design, drawing with the Apple Pencil, a shape filled as sashiko, text, downloading shapes, the warnings in the Layers panel, the player, and exporting a machine embroidery file. Broidy has no accounts or login, no content shared between users and no purchases, so there are none of those flows to show.
 
 2. Purpose and audience
 Broidy is for people who own a home or small-business embroidery machine (hobbyists, crafters, small shops making patches, monograms and gifts) and want to make their own designs. An embroidery machine sews from a stitch file (DST, PES, JEF…), and making one ("digitizing") usually takes costly desktop software and training. In Broidy you draw on the iPad and each Apple Pencil stroke becomes stitches as it's drawn; it warns about what's likely to go wrong when sewn, plays the design back stitch by stitch, and exports the file the machine reads. It's free and open source, with no account, ads or purchases.
@@ -316,7 +317,7 @@ cartelas de linha são as do THIRD-PARTY-NOTICES.md.
 ### Responder
 
 1. No App Store Connect, no app › a mensagem da revisão (App Review),
-   responda com o texto das notas, `[version]` preenchido, e anexe o
-   vídeo. Se o arquivo for grande demais para anexar, comprima-o ou mande
+   responda com o texto das notas (a versão do iPadOS já está nele) e
+   anexe o vídeo. Se o arquivo for grande demais para anexar, comprima-o ou mande
    um link para ele.
 2. Cole o mesmo texto no campo **Notes** de App Review Information.
