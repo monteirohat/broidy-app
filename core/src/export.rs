@@ -116,7 +116,9 @@ pub(crate) fn plan_with(name: &str, objects: &[ExportObject], id: &dyn Fn(usize)
             let same = blocks.last().is_some_and(|block| block.color == color);
             if piece.stop || !same || came == Some(AfterSewn::Stop) {
                 // (In the same thread, the machine is stopped for it.)
-                blocks.push(ColorBlock { color, spool: None, stop_before: same, runs: Vec::new() });
+                // (And asked for, it's a stop before another thread too.)
+                let stop_asked = !blocks.is_empty() && (piece.stop || came == Some(AfterSewn::Stop));
+                blocks.push(ColorBlock { color, spool: None, stop_before: same, stop_asked, runs: Vec::new() });
             }
             let Some(block) = blocks.last_mut() else { continue };
             match (came, block.runs.last_mut()) {
