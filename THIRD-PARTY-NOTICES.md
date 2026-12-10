@@ -67,6 +67,27 @@ from the following projects, each under its own license.
 >
 > 3. This notice may not be removed or altered from any source distribution.
 
+## ZigZag
+
+<https://github.com/simpsoka/zigzag>, Apache License 2.0, whose text is in
+[LICENSE-APACHE](LICENSE-APACHE). ZigZag's NOTICE says:
+
+> zigzag
+>
+> Licensed under the Apache License, Version 2.0.
+
+- Part of the Brazilian Portuguese: where a text of the app in Portuguese
+  (`Broidy/Localizable.xcstrings`, `Broidy/Fabrics.xcstrings`) is word for
+  word the same as in ZigZag's translation (`po/pt_BR.po`), it's ZigZag's.
+  That's about 190 of the app's 470 texts, mostly the names of tools,
+  stitches, settings and fabrics, such as "Num demarcador", "Pincel de
+  bolhas", "Linha realista", "Ponto corrido até o próximo" and "Malha
+  furadinha".
+
+Those texts stay under the Apache License 2.0: Broidy's MIT License
+doesn't cover them. The rest of the app, and the engine it's built on,
+is Broidy's own code and isn't taken from ZigZag.
+
 ## Madeira's shade card
 
 - The thread chart of Madeira Polyneon: each thread's number and color,
