@@ -10,6 +10,10 @@
 </p>
 
 <p align="center">
+  <a href="https://apps.apple.com/app/broidy/id6844669060"><img src="docs/media/app-store.svg" alt="Download on the App Store" height="48"></a>
+</p>
+
+<p align="center">
   iPadOS 18 or later · English and Português (Brasil) · free, no account, no data collected ·
   <a href="LICENSE">MIT License</a>
 </p>
@@ -25,7 +29,7 @@ SVG a design is kept as.
 
 ## What it does
 
-Version 1.0.0.
+Version 1.0.0, on the [App Store](https://apps.apple.com/app/broidy/id6844669060).
 
 - **Draw**: running and satin stitches with the pen (a satin's width can
   follow its pressure), straight lines, satin columns, areas to fill, paths
@@ -156,6 +160,10 @@ simulator. The simulator has no pen, so a finger (the mouse) draws there.
 
 ## Running on your iPad
 
+To use Broidy, get it from the
+[App Store](https://apps.apple.com/app/broidy/id6844669060). To run a build
+of your own:
+
 1. Copy your Apple developer team's id into `Config/Local.xcconfig`
    (`Config/Signing.xcconfig` says how; a free personal team works).
 2. Plug the iPad in, unlock it and trust the Mac.
@@ -231,3 +239,7 @@ The fonts and the thread charts it includes from other projects stay under
 their own licenses: see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 The text of the Apache License, Version 2.0, which some of them are under,
 is in [LICENSE-APACHE](LICENSE-APACHE).
+
+The Download on the App Store badge is Apple's. Apple and the Apple logo are
+trademarks of Apple Inc., registered in the U.S. and other countries. App
+Store is a service mark of Apple Inc.
