@@ -83,10 +83,16 @@ from the following projects, each under its own license.
   stitches, settings and fabrics, such as "Num demarcador", "Pincel de
   bolhas", "Linha realista", "Ponto corrido até o próximo" and "Malha
   furadinha".
+- In the engine the app is built on, two tables of data: the list of
+  machines a design can be made for (ZigZag's
+  `src/machine/profiles.json`, unchanged), and part of the thread chart
+  of Madeira Polyneon, the 43 numbers that Madeira's shade card shows in
+  a color another number has too (from ZigZag's
+  `src/formats/madeira_data.rs`).
 
-Those texts stay under the Apache License 2.0: Broidy's MIT License
-doesn't cover them. The rest of the app, and the engine it's built on,
-is Broidy's own code and isn't taken from ZigZag.
+Those texts and tables stay under the Apache License 2.0: Broidy's MIT
+License doesn't cover them. The rest of the app, and the engine it's
+built on, is Broidy's own code and isn't taken from ZigZag.
 
 ## VectorCraft
 

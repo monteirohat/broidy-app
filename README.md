@@ -221,7 +221,8 @@ It stands on other people's work:
   thread charts of Isacord, Sulky and Robison-Anton.
 - Madeira's own shade card: the thread chart of Madeira Polyneon.
 - [ZigZag](https://github.com/simpsoka/zigzag): part of the Brazilian
-  Portuguese, under the Apache License 2.0.
+  Portuguese and, in the engine, the list of machines and part of
+  Madeira's thread chart, under the Apache License 2.0.
 - The lettering fonts: eleven from Google Fonts, and six drawn in single
   lines (the Hershey fonts, the EMS fonts and Relief SingleLine).
 

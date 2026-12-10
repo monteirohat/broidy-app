@@ -2798,7 +2798,7 @@ mod tests {
         );
         // Madeira's, by number; the others by name and number.
         let madeira = &charts[0].threads;
-        assert_eq!(madeira.len(), 405);
+        assert_eq!(madeira.len(), 428);
         assert_eq!(madeira[0], ChartThread { code: "1500".into(), name: String::new(), color: 0x2E2A2F });
         let red = charts[2].threads.iter().find(|t| t.name == "Red").expect("no red");
         assert_eq!((red.code.as_str(), red.color), ("800", 0xED171F));
