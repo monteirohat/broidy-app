@@ -14,6 +14,7 @@ mod kept;
 mod mcp;
 mod open;
 mod photo;
+mod reference;
 mod rows;
 mod sashiko;
 mod text;
@@ -34,6 +35,7 @@ pub use mcp::{
 };
 pub use open::{OpenedDesign, OpenedObject, open_svg};
 pub use photo::{PhotoPicture, photo_picture, photo_picture_kept, stitch_photo};
+pub use reference::{KeptReference, lay_reference};
 pub use rows::RowShape;
 pub use sashiko::{SashikoPattern, sashiko_preview};
 pub use text::{TextAlign, TextKern, TextOutline, TextSettings, stitch_text, text_font, text_fonts, text_outline, use_text_fonts};
@@ -1642,7 +1644,7 @@ mod tests {
         // Written out, the engine reads the motif and how it's laid out;
         // and read back here, it's a motif fill still.
         let laid = StitchSettings { tile_w_mm: Some(5.0), tile_h_mm: Some(3.0), layout: Some(MotifLayout::Grid), ..set };
-        let svg = export_svg("Motif".to_string(), 100.0, 100.0, vec![object("Leaf", pen_round(30.0, 10.0, -5.0, 0.0), laid.clone(), NAVY)]);
+        let svg = export_svg("Motif".to_string(), 100.0, 100.0, vec![object("Leaf", pen_round(30.0, 10.0, -5.0, 0.0), laid.clone(), NAVY)], Vec::new());
         let design = read_design(&svg);
         let Stitch::Motif(kept) = &design.objects[0].stitch else {
             panic!("the engine reads it as a {}", design.objects[0].stitch.kind());
@@ -2036,7 +2038,7 @@ mod tests {
             mirrored: true,
             ..object("L", Vec::new(), plain(StitchKind::Fill), NAVY)
         };
-        let svg = export_svg("L".to_string(), 100.0, 100.0, vec![text]);
+        let svg = export_svg("L".to_string(), 100.0, 100.0, vec![text], Vec::new());
         let there = sewn_alone(&read_design(&svg), 0);
         assert!(there.len() > 50, "{} stitches there", there.len());
         assert!(mean(&there) > boxed(&there).0 .0 + 0.2, "written out, its stem isn't to the right");
@@ -2249,7 +2251,7 @@ mod tests {
                 mirrored,
                 ..object("Text 1", Vec::new(), plain(StitchKind::Satin), NAVY)
             };
-            let opened = open_svg(export_svg("Text".to_string(), 130.0, 180.0, vec![written])).expect("what was written isn't read");
+            let opened = open_svg(export_svg("Text".to_string(), 130.0, 180.0, vec![written], Vec::new())).expect("what was written isn't read");
             assert_eq!(opened.objects.len(), 1, "turned {turned}");
             let read = &opened.objects[0];
             let text = read.text.as_ref().expect("its letters' shapes, not a text");
@@ -2274,7 +2276,7 @@ mod tests {
         assert!(!export_machine("Border".to_string(), vec![written.clone()], "dst".to_string()).is_empty());
         // In a drawing, stitches put where they are: read back, the same
         // needle points, to sew by hand.
-        let opened = open_svg(export_svg("Border".to_string(), 130.0, 180.0, vec![written])).expect("what was written isn't read");
+        let opened = open_svg(export_svg("Border".to_string(), 130.0, 180.0, vec![written], Vec::new())).expect("what was written isn't read");
         assert_eq!(opened.objects.len(), 1);
         let read = &opened.objects[0];
         assert_eq!((read.settings.kind, read.thread), (StitchKind::Manual, 0x63460A));
@@ -2314,7 +2316,7 @@ mod tests {
         // A machine's file has its stitches, as anything else's.
         assert!(!export_machine("Photo".to_string(), vec![written.clone()], "dst".to_string()).is_empty());
         // The drawing keeps its picture, and says it's a photo.
-        let svg = export_svg("Photo".to_string(), 130.0, 180.0, vec![written]);
+        let svg = export_svg("Photo".to_string(), 130.0, 180.0, vec![written], Vec::new());
         assert!(svg.contains("data:image/png;base64,"), "no picture in it");
         let opened = open_svg(svg).expect("what was written isn't read");
         assert_eq!(opened.objects.len(), 1);
@@ -2336,6 +2338,58 @@ mod tests {
         let again = stitch_photo(read.photo.clone().expect("its picture"), read.line.clone(), read.settings.clone(), read.thread);
         let (was, is) = (sewn.points.len() as f64 / 8.0, again.points.len() as f64 / 8.0);
         assert!((was - is).abs() < was * 0.05, "{was} stitches, then {is}");
+    }
+
+    #[test]
+    fn pictures_drawn_over_are_written_under_a_design_and_read_back_as_they_were() {
+        use crate::reference::tests::sketch;
+        // A picture laid on the cloth, then moved, turned a little and
+        // made paler; another over it, hidden and locked; and a round
+        // drawn over them.
+        let (sin, cos) = 20f64.to_radians().sin_cos();
+        let under = KeptReference {
+            place: vec![80.0 * cos, 80.0 * sin, -40.0 * sin, 40.0 * cos, -30.0, -12.0],
+            strength: 0.35,
+            ..lay_reference("Sketch".to_string(), sketch(), 130.0, 180.0).expect("a picture")
+        };
+        let logo = crate::photo::tests::png(4, 4, |_, y| [0, y as u8 * 60, 0, 255]);
+        let over = KeptReference {
+            hidden: true,
+            locked: true,
+            ..lay_reference("Logo".to_string(), logo, 130.0, 180.0).expect("a picture")
+        };
+        let round = object("Round", pen_round(30.0, 0.0, 0.0, 0.0), plain(StitchKind::Running), NAVY);
+        let svg = export_svg("Traced".to_string(), 130.0, 180.0, vec![round.clone()], vec![under.clone(), over.clone()]);
+        // In the drawing, they're under what's sewn, each as strongly as
+        // it shows; and the one hidden is hidden there.
+        let (first, second, drawn) = (svg.find(r#"<use id="reference-1""#), svg.find(r#"<use id="reference-2""#), svg.find("<path"));
+        assert!(first.is_some() && first < second && second < drawn, "{first:?}, {second:?}, {drawn:?}");
+        assert!(svg.contains(r#"opacity="0.35""#) && svg.contains(r#"opacity="0.5" visibility="hidden""#));
+        // The engine opens it with them, and they aren't sewn: its
+        // stitches are the round's and no more.
+        let design = read_design(&svg);
+        assert_eq!((design.references.len(), design.objects.len()), (2, 1));
+        assert_eq!((design.references[0].strength, design.references[1].hidden, design.references[1].locked), (0.35, true, true));
+        let stitches = plan::plan(&design).runs().map(|run| run.points.len()).sum::<usize>();
+        assert_eq!(stitches, round.sewn.points.len() / 8);
+        // Read here again, they're as they were: the same pictures, where
+        // they lay (to the ten thousandth of a mm, as a drawing is kept).
+        let opened = open_svg(svg).expect("what was written isn't read");
+        assert_eq!((opened.objects.len(), opened.references.len()), (1, 2));
+        for (read, was) in opened.references.iter().zip([&under, &over]) {
+            assert_eq!((&read.name, &read.image, read.strength), (&was.name, &was.image, was.strength));
+            assert_eq!((read.hidden, read.locked), (was.hidden, was.locked));
+            assert_eq!(read.place.len(), 6);
+            for (is, lay) in read.place.iter().zip(&was.place) {
+                assert!((is - lay).abs() < 1e-3, "{:?}, not {:?}", read.place, was.place);
+            }
+        }
+        // A design that's a picture to draw over and nothing else yet is
+        // one to open, too; a machine's file has nothing of it.
+        let bare = export_svg("Traced".to_string(), 130.0, 180.0, Vec::new(), vec![under.clone()]);
+        let opened = open_svg(bare).expect("a picture to draw over isn't read");
+        assert_eq!((opened.objects.len(), opened.references.len(), opened.hoop), (0, 1, Some(vec![130.0, 180.0])));
+        assert!(export_machine("Traced".to_string(), Vec::new(), "dst".to_string()).is_empty());
     }
 
     #[test]
@@ -2417,7 +2471,7 @@ mod tests {
 
         // And as an SVG it's kept, to read back: of each object.
         for after in [AfterSewn::Trim, AfterSewn::Jump, AfterSewn::Run, AfterSewn::Stop] {
-            let svg = export_svg("Two".to_string(), 100.0, 100.0, lines(after));
+            let svg = export_svg("Two".to_string(), 100.0, 100.0, lines(after), Vec::new());
             let opened = open_svg(svg).expect("what was written isn't read");
             assert_eq!(opened.objects[0].after, after);
             assert_eq!(opened.objects[1].after, AfterSewn::Trim);
@@ -2450,7 +2504,7 @@ mod tests {
             ..object("Hi", Vec::new(), plain(StitchKind::Fill), NAVY)
         };
         let objects = vec![line.clone(), column.clone(), fill.clone(), text.clone()];
-        let svg = export_svg("Rose".to_string(), 130.0, 180.0, objects.clone());
+        let svg = export_svg("Rose".to_string(), 130.0, 180.0, objects.clone(), Vec::new());
         assert!(svg.starts_with("<svg") && svg.contains("130mm") && svg.contains("180mm"), "{}", &svg[..200.min(svg.len())]);
         // What's in it is where it is on the hoop, for any program that
         // reads it: the canvas's (0, 0) is the hoop's middle, the line
@@ -2512,7 +2566,7 @@ mod tests {
         fill.holes = vec![places(&[(-3.0, 17.0), (3.0, 17.0), (3.0, 23.0), (-3.0, 23.0)])];
         let said = lettering("Hi");
         let text = ExportObject { text: Some(said), x: -20.0, y: -25.0, ..object("Hi", Vec::new(), plain(StitchKind::Fill), NAVY) };
-        let svg = export_svg("Rose".to_string(), 130.0, 180.0, vec![line, column, fill, text]);
+        let svg = export_svg("Rose".to_string(), 130.0, 180.0, vec![line, column, fill, text], Vec::new());
 
         let opened = open_svg(svg).expect("what was written isn't read");
         assert_eq!(opened.hoop, Some(vec![130.0, 180.0]));

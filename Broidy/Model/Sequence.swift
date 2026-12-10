@@ -327,6 +327,11 @@ extension DesignModel {
         player = now
     }
 
+    /// Back to the first stitch, with nothing sewn yet; and waits there.
+    func restartPlayer() {
+        scrubPlayer(to: 0)
+    }
+
     /// A stitch on, or (less than none) a stitch back; and waits there.
     func stepPlayer(by stitches: Int) {
         guard let now = player else { return }

@@ -3,11 +3,16 @@ import SwiftUI
 /// Along the bottom while the player is open: the design sewn a stitch at
 /// a time, to watch. A bar of the threads it's sewn in, one after another,
 /// each as long as its stitches are many, with where the needle has got
-/// to (dragged, it goes there). Under it: back to the thread before, a
-/// stitch back, play or pause, a stitch on, on to the next thread; how
-/// far it's got; how fast it sews; and a way out.
+/// to (dragged, it goes there). Under it: back to the start, back to the
+/// thread before, a stitch back, play or pause, a stitch on, on to the
+/// next thread; how far it's got; how fast it sews; a button that puts
+/// away everything round the cloth, to watch it with nothing over it; and
+/// a way out.
 struct PlayerBar: View {
     let model: DesignModel
+    /// Everything round the cloth is put away, until this is off again or
+    /// the player is closed: the editor's to do.
+    @Binding var panelsHidden: Bool
 
     var body: some View {
         let now = model.player ?? Player(at: 0, on: false, speed: 100)
@@ -37,51 +42,11 @@ struct PlayerBar: View {
                 PlayerTimeline(blocks: model.playerBlocks, at: at, total: total) { model.scrubPlayer(to: $0) }
                     .frame(height: 26)
             }
-            HStack(spacing: 6) {
-                button("Previous color", symbol: "backward.end.fill") { model.skipPlayerToPreviousColor() }
-                    .disabled(at <= 0)
-                button("Previous stitch", symbol: "minus") { model.stepPlayer(by: -1) }
-                    .disabled(at <= 0)
-                button(now.on ? "Pause" : "Play", symbol: now.on ? "pause.fill" : "play.fill") { model.togglePlayer() }
-                    .accessibilityIdentifier("player-play")
-                    .disabled(total == 0)
-                button("Next stitch", symbol: "plus") { model.stepPlayer(by: 1) }
-                    .disabled(at >= total)
-                button("Next color", symbol: "forward.end.fill") { model.skipPlayerToNextColor() }
-                    .disabled(at >= total)
-                Text(verbatim: "\(at) / \(total)")
-                    .font(.subheadline.weight(.medium))
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .frame(minWidth: 92)
-                    .accessibilityLabel("Stitch")
-                    .accessibilityValue(Text(verbatim: "\(at) / \(total)"))
-                    .accessibilityIdentifier("player-stitch")
-                Divider()
-                    .frame(height: 26)
-                // Slower to the left, faster to the right: each step along
-                // it as many times as fast as the last.
-                Image(systemName: "tortoise.fill")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                Slider(
-                    value: Binding(get: { log2(now.speed) }, set: { model.setPlayerSpeed(pow(2, $0)) }),
-                    in: log2(Player.speeds.lowerBound)...log2(Player.speeds.upperBound)
-                )
-                .frame(width: 110)
-                .accessibilityLabel("Speed")
-                .accessibilityValue(Text("\(Int(now.speed.rounded())) stitches a second"))
-                Image(systemName: "hare.fill")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                Text(verbatim: "\(Int(now.speed.rounded()))/s")
-                    .font(.footnote)
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-                    .frame(width: 50, alignment: .leading)
-                Divider()
-                    .frame(height: 26)
-                button("Close player", symbol: "xmark") { model.closePlayer() }
+            // (Closer together, with a shorter slider, where there isn't
+            // room for them as they are: the smallest iPad, upright.)
+            ViewThatFits(in: .horizontal) {
+                controls(now, at: at, total: total, spacing: 6, slider: 110)
+                controls(now, at: at, total: total, spacing: 3, slider: 96)
             }
             // What else there is to see as it's sewn, each on or off.
             HStack(spacing: 8) {
@@ -108,6 +73,70 @@ struct PlayerBar: View {
                 last = then
                 model.advancePlayer(by: Double(gone.components.seconds) + Double(gone.components.attoseconds) / 1e18)
             }
+        }
+    }
+
+    /// The row of what the player does: its buttons `spacing` apart, and
+    /// the slider of how fast it sews this wide.
+    private func controls(_ now: Player, at: Int, total: Int, spacing: CGFloat, slider: CGFloat) -> some View {
+        HStack(spacing: spacing) {
+            // Round to the first stitch, to sew it all again.
+            button("Back to start", symbol: "arrow.counterclockwise") { model.restartPlayer() }
+                .accessibilityIdentifier("player-restart")
+                .disabled(at <= 0)
+            button("Previous color", symbol: "backward.end.fill") { model.skipPlayerToPreviousColor() }
+                .disabled(at <= 0)
+            button("Previous stitch", symbol: "minus") { model.stepPlayer(by: -1) }
+                .disabled(at <= 0)
+            button(now.on ? "Pause" : "Play", symbol: now.on ? "pause.fill" : "play.fill") { model.togglePlayer() }
+                .accessibilityIdentifier("player-play")
+                .disabled(total == 0)
+            button("Next stitch", symbol: "plus") { model.stepPlayer(by: 1) }
+                .disabled(at >= total)
+            button("Next color", symbol: "forward.end.fill") { model.skipPlayerToNextColor() }
+                .disabled(at >= total)
+            Text(verbatim: "\(at) / \(total)")
+                .font(.subheadline.weight(.medium))
+                .monospacedDigit()
+                .lineLimit(1)
+                .frame(minWidth: 92)
+                .accessibilityLabel("Stitch")
+                .accessibilityValue(Text(verbatim: "\(at) / \(total)"))
+                .accessibilityIdentifier("player-stitch")
+            Divider()
+                .frame(height: 26)
+            // Slower to the left, faster to the right: each step along
+            // it as many times as fast as the last.
+            Image(systemName: "tortoise.fill")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            Slider(
+                value: Binding(get: { log2(now.speed) }, set: { model.setPlayerSpeed(pow(2, $0)) }),
+                in: log2(Player.speeds.lowerBound)...log2(Player.speeds.upperBound)
+            )
+            .frame(width: slider)
+            .accessibilityLabel("Speed")
+            .accessibilityValue(Text("\(Int(now.speed.rounded())) stitches a second"))
+            Image(systemName: "hare.fill")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            Text(verbatim: "\(Int(now.speed.rounded()))/s")
+                .font(.footnote)
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+                .frame(width: 50, alignment: .leading)
+            Divider()
+                .frame(height: 26)
+            // Everything round the cloth put away, to watch it sewn with
+            // nothing over it: on while it is, and back as it was once
+            // this is off (or the player closed).
+            BarButton(
+                panelsHidden ? "Show panels" : "Hide panels", symbol: "arrow.up.left.and.arrow.down.right", isOn: panelsHidden
+            ) {
+                panelsHidden.toggle()
+            }
+            .accessibilityIdentifier("player-hide-panels")
+            button("Close player", symbol: "xmark") { model.closePlayer() }
         }
     }
 

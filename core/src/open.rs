@@ -5,7 +5,10 @@
 
 use crate::curve::{knots_of, knots_out, places_out, put};
 use crate::text::{capitals, fonts};
-use crate::{AfterSewn, MotifLayout, SashikoPattern, SatinLook, StitchKind, StitchSettings, TextAlign, TextKern, TextSettings, motif_out, thread_of, unset};
+use crate::{
+    AfterSewn, KeptReference, MotifLayout, SashikoPattern, SatinLook, StitchKind, StitchSettings, TextAlign, TextKern, TextSettings, motif_out,
+    thread_of, unset,
+};
 use broidy_engine::geom::polyline::{self, Measured};
 use broidy_engine::geom::{FLATTEN_TOLERANCE, Point, Segment};
 use broidy_engine::io::svg::{SvgOptions, import_svg};
@@ -38,11 +41,14 @@ pub struct OpenedObject {
 }
 
 /// A design read from a drawing: its objects, in the order they're sewn;
-/// and its hoop, mm, where the drawing says (a design kept as one does).
+/// its hoop, mm, where the drawing says (a design kept as one does); and
+/// the pictures laid on its cloth to draw over, which aren't sewn (a
+/// design kept as a drawing may have them: no other drawing does).
 #[derive(uniffi::Record, Clone, Debug)]
 pub struct OpenedDesign {
     pub hoop: Option<Vec<f64>>,
     pub objects: Vec<OpenedObject>,
+    pub references: Vec<KeptReference>,
 }
 
 /// To a hundredth of a mm: a drawing's own widths are in its units.
@@ -404,19 +410,22 @@ pub(crate) fn read(object: &Object, images: &[Image], out: &mut Vec<OpenedObject
 /// Reads a design from an SVG. Of one kept as a drawing (written here,
 /// or by anything else of the engine's), each object is where it was on
 /// its hoop, sewn as it was; any other drawing is put in the middle, its
-/// filled shapes filled and its lines sewn along. None, where it isn't
-/// an SVG, or there's nothing drawn in it.
+/// filled shapes filled and its lines sewn along. A design kept as a
+/// drawing has the pictures it was drawn over, too. None, where it isn't
+/// an SVG, or there's nothing drawn in it and no picture to draw over.
 #[uniffi::export]
 pub fn open_svg(svg: String) -> Option<OpenedDesign> {
     let options = SvgOptions { fonts: fonts(), ..SvgOptions::default() };
     let imported = import_svg(svg.as_bytes(), &options).ok()?;
     let hoop = imported.hoop.map(|(w, h)| vec![w, h]);
     let mut objects = Vec::new();
+    let mut references = Vec::new();
     match &imported.design {
         Some(design) => {
             for object in design.objects.iter().filter(|object| !object.hidden) {
                 read(object, &design.images, &mut objects);
             }
+            references = crate::reference::laid(design);
         }
         None => {
             for object in imported.objects.iter().filter(|object| !object.hidden) {
@@ -424,8 +433,8 @@ pub fn open_svg(svg: String) -> Option<OpenedDesign> {
             }
         }
     }
-    if objects.is_empty() {
+    if objects.is_empty() && references.is_empty() {
         return None;
     }
-    Some(OpenedDesign { hoop, objects })
+    Some(OpenedDesign { hoop, objects, references })
 }

@@ -615,18 +615,30 @@ final class DesignModel: Identifiable {
     private(set) var objects: [StitchObject] = [] {
         didSet { checkSoon() }
     }
+    /// The pictures laid on the cloth to draw over, the first under the
+    /// others: under everything that's sewn, and not sewn themselves.
+    private(set) var references: [ReferenceImage] = []
     /// What's likely to go wrong when it's sewn, the most serious first:
     /// found a moment after each change to it (see `checkSoon`).
     private(set) var issues: [Issue] = []
     @ObservationIgnored private var checking: Task<Void, Never>?
-    private var past: [[StitchObject]] = []
-    private var future: [[StitchObject]] = []
+    /// What a change is taken back to: what was in the design, and the
+    /// pictures it was drawn over.
+    private struct Step: Equatable {
+        var objects: [StitchObject]
+        var references: [ReferenceImage]
+    }
+    private var past: [Step] = []
+    private var future: [Step] = []
+    /// The design as it is, to take a change back to.
+    private var now: Step { Step(objects: objects, references: references) }
     /// What the design was, and how far what's picked was turned, when the
     /// angle began to be set little by little (see `turnSelection`).
     private var turningFrom: (objects: [StitchObject], angle: Double)?
-    /// What the design was when a setting of what's picked began to be
-    /// tried out (see `adjustSelection`).
-    private var adjustingFrom: [StitchObject]?
+    /// What the design was when a setting of what's picked (or how
+    /// strongly a picture under it shows) began to be tried out (see
+    /// `adjustSelection`, `adjustReference`).
+    private var adjustingFrom: Step?
 
     var tool: Tool = .running {
         didSet {
@@ -772,7 +784,7 @@ final class DesignModel: Identifiable {
     /// again (`id`), with all it had in it and nothing to undo.
     init(
         id: UUID, name: String, hoop: Hoop, unit: LengthUnit, grid: Grid, cloth: Cloth, weave: Weave?, author: String,
-        notes: String, edited: Date, objects: [StitchObject]
+        notes: String, edited: Date, objects: [StitchObject], references: [ReferenceImage] = []
     ) {
         self.id = id
         self.name = name
@@ -785,6 +797,7 @@ final class DesignModel: Identifiable {
         self.notes = notes
         self.edited = edited
         self.objects = objects
+        self.references = references
         checkSoon()
     }
 
@@ -948,13 +961,15 @@ final class DesignModel: Identifiable {
 
     // MARK: A design read from a drawing
 
-    /// Puts the objects read from a drawing on the cloth, sewn: all there
-    /// is in the design, to begin with (nothing to undo). How many of
-    /// them there are (one there's nothing to sew of is left out).
+    /// Puts the objects read from a drawing on the cloth, sewn, over the
+    /// pictures it was drawn over, if it has any: all there is in the
+    /// design, to begin with (nothing to undo). How many objects there
+    /// are (one there's nothing to sew of is left out).
     @discardableResult
     func load(_ opened: OpenedDesign) -> Int {
         let made = sewn(opened, among: [])
         objects = made
+        references = opened.references.compactMap(ReferenceImage.init(kept:))
         past.removeAll()
         future.removeAll()
         selection = []
@@ -1048,7 +1063,7 @@ final class DesignModel: Identifiable {
                 made.append(object)
                 ids.append(kept)
             } else if let opened = part.opened {
-                guard var object = sewn(OpenedDesign(hoop: nil, objects: [opened]), among: objects + made).first else {
+                guard var object = sewn(OpenedDesign(hoop: nil, objects: [opened], references: []), among: objects + made).first else {
                     ids.append("")
                     continue
                 }
@@ -1124,6 +1139,49 @@ final class DesignModel: Identifiable {
     /// Something picked is a photo: it isn't sewn as another kind.
     var photoPicked: Bool {
         objects.contains { selection.contains($0.id) && $0.photo != nil }
+    }
+
+    // MARK: Pictures to draw over
+
+    /// Lays a picture on the cloth to draw over, where it's been laid
+    /// (see `ReferenceImage.init(image:name:hoopWidth:hoopHeight:)`): over the ones there
+    /// already, under everything sewn. One change.
+    func addReference(_ reference: ReferenceImage) {
+        change { references.append(reference) }
+    }
+
+    /// What the next picture laid to draw over is called: "Reference 2".
+    var newReferenceName: String {
+        var number = references.count + 1
+        while references.contains(where: { $0.name == String(localized: "Reference \(number)") }) {
+            number += 1
+        }
+        return String(localized: "Reference \(number)")
+    }
+
+    /// Takes a reference off the cloth, or puts it back. It stays in the
+    /// design. One change.
+    func setReferenceHidden(_ hidden: Bool, for id: ReferenceImage.ID) {
+        guard let index = references.firstIndex(where: { $0.id == id }), references[index].hidden != hidden else { return }
+        change { references[index].hidden = hidden }
+    }
+
+    /// Sets how strongly a reference shows, from 0 (not at all) to 1 (as
+    /// it is). Meant to be called over and over as it's tried out: until
+    /// `endAdjusting`, it all counts as one change.
+    func adjustReference(_ id: ReferenceImage.ID, opacity: Double) {
+        endTurning()
+        let opacity = min(max(opacity, 0), 1)
+        guard let index = references.firstIndex(where: { $0.id == id }), references[index].opacity != opacity else { return }
+        adjustingFrom = adjustingFrom ?? now
+        references[index].opacity = opacity
+        touch()
+    }
+
+    /// Takes a reference out of the design. One change.
+    func removeReference(_ id: ReferenceImage.ID) {
+        guard references.contains(where: { $0.id == id }) else { return }
+        change { references.removeAll { $0.id == id } }
     }
 
     // MARK: Borders
@@ -1934,7 +1992,7 @@ final class DesignModel: Identifiable {
             remade[index] = sewn
         }
         guard remade != objects else { return }
-        adjustingFrom = adjustingFrom ?? objects
+        adjustingFrom = adjustingFrom ?? now
         objects = remade
         touch()
     }
@@ -1943,7 +2001,7 @@ final class DesignModel: Identifiable {
     func endAdjusting() {
         guard let from = adjustingFrom else { return }
         adjustingFrom = nil
-        guard from != objects else { return }
+        guard from != now else { return }
         past.append(from)
         future.removeAll()
     }
@@ -2574,7 +2632,7 @@ final class DesignModel: Identifiable {
         guard let from = turningFrom else { return }
         turningFrom = nil
         guard from.objects != objects else { return }
-        past.append(from.objects)
+        past.append(Step(objects: from.objects, references: references))
         future.removeAll()
     }
 
@@ -2638,8 +2696,8 @@ final class DesignModel: Identifiable {
         endTurning()
         endAdjusting()
         guard let before = past.popLast() else { return }
-        future.append(objects)
-        objects = before
+        future.append(now)
+        (objects, references) = (before.objects, before.references)
         touch()
         keepPicked()
     }
@@ -2648,8 +2706,8 @@ final class DesignModel: Identifiable {
         endTurning()
         endAdjusting()
         guard let after = future.popLast() else { return }
-        past.append(objects)
-        objects = after
+        past.append(now)
+        (objects, references) = (after.objects, after.references)
         touch()
         keepPicked()
     }
@@ -2726,7 +2784,7 @@ final class DesignModel: Identifiable {
     private func change(_ edit: () -> Void) {
         endTurning()
         endAdjusting()
-        past.append(objects)
+        past.append(now)
         future.removeAll()
         edit()
         touch()

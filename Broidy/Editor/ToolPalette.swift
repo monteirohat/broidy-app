@@ -13,9 +13,19 @@ import BroidyCore
 /// the satin, with the satin column tool; and the fill, under
 /// it, with the blob brush, which paints one. The eraser shares its with
 /// the scissors.
+///
+/// Over them all, two arrows: to the right, they lay the tools out in two
+/// columns, every one of them there, two to a row, none behind another;
+/// then, to the left, they put them back in one. Whichever it was is how
+/// they are the next time the app is opened.
+///
+/// Where there isn't the room for them top to bottom (a small tablet on
+/// its side), they're as they are with nothing between one and the next.
 struct ToolPalette: View {
     @Bindable var model: DesignModel
     let settings: AppSettings
+    /// How much room there is for them, top to bottom.
+    var room: CGFloat = .infinity
     @State private var choosingThread = false
     @State private var choosingShape = false
     @State private var showingGallery = false
@@ -28,129 +38,112 @@ struct ToolPalette: View {
 
     /// How large a button is, its name included.
     private static let cell = CGSize(width: 56, height: 54)
+    /// How far apart the buttons are, down and across.
+    private static let gap: CGFloat = 4
+    /// How tall the arrows over them are.
+    private static let arrows: CGFloat = 24
+
+    /// How tall they all are, `gap` apart and with `clear` over and under
+    /// the line: the arrows, the rows of buttons, the line, the thread,
+    /// and the panel's own edge round them.
+    private func height(gap: CGFloat, clear: CGFloat) -> CGFloat {
+        let rows: CGFloat = settings.toolsInTwoColumns ? 7 : 8
+        return 8 + Self.arrows + rows * Self.cell.height + (1 + 2 * clear) + Self.cell.height + (rows + 2) * gap
+    }
+
+    /// There isn't the room for them as they usually are.
+    private var tight: Bool {
+        height(gap: Self.gap, clear: 4) > room
+    }
+
+    /// How wide the tools are: a button, or two side by side.
+    private var wide: CGFloat {
+        settings.toolsInTwoColumns ? 2 * Self.cell.width + Self.gap : Self.cell.width
+    }
 
     var body: some View {
-        VStack(spacing: 4) {
-            tool(.select, "Select", name: "Select") {
-                Image(systemName: "cursorarrow")
-                    .font(.system(size: 19, weight: .semibold))
-            }
-            Group {
-                if model.runTool == .line {
-                    tool(.line, "Line", name: "Line", more: true) {
-                        LineIcon().stroke(style: Self.line)
+        VStack(spacing: tight ? 0 : Self.gap) {
+            columnsButton
+            if settings.toolsInTwoColumns {
+                // Every tool, two to a row, in the order of their places:
+                // none behind another, and so none to hold down.
+                SwiftUI.Grid(horizontalSpacing: Self.gap, verticalSpacing: tight ? 0 : Self.gap) {
+                    GridRow {
+                        select
+                        running(more: false)
                     }
-                } else if model.runTool == .border {
-                    tool(.border, "Border", name: "Border", more: true) {
-                        BorderIcon().stroke(style: Self.line)
+                    GridRow {
+                        line(more: false)
+                        border(more: false)
                     }
-                } else {
-                    tool(.running, "Running stitch", name: "Run", more: true) {
-                        RunningIcon().stroke(style: Self.line)
+                    GridRow {
+                        satin(more: false)
+                        column(more: false)
                     }
-                }
-            }
-            .accessibilityHint("Hold for more tools")
-            .simultaneousGesture(LongPressGesture(minimumDuration: 0.4).onEnded { _ in choosingRun = true })
-            .popover(isPresented: $choosingRun, arrowEdge: .leading) {
-                ToolPicker(model: model, group: .runs)
-            }
-            Group {
-                if model.satinTool == .column {
-                    tool(.column, "Satin Column", name: "Column", more: true) {
-                        ColumnIcon().stroke(style: Self.line)
+                    GridRow {
+                        fill(more: false)
+                        blob(more: false)
                     }
-                } else {
-                    tool(.satin, "Satin stitch", name: "Satin", more: true) {
-                        SatinIcon().stroke(style: Self.line)
+                    GridRow {
+                        pen(more: false)
+                        curvature(more: false)
                     }
-                }
-            }
-            .accessibilityHint("Hold for more tools")
-            .simultaneousGesture(LongPressGesture(minimumDuration: 0.4).onEnded { _ in choosingSatin = true })
-            .popover(isPresented: $choosingSatin, arrowEdge: .leading) {
-                ToolPicker(model: model, group: .satins)
-            }
-            Group {
-                if model.fillTool == .blob {
-                    tool(.blob, "Blob Brush", name: "Blob", more: true) {
-                        Image(systemName: "paintbrush")
-                            .font(.system(size: 19, weight: .medium))
+                    GridRow {
+                        eraser(more: false)
+                        scissors(more: false)
                     }
-                } else {
-                    // (Its name of its own: a button has room for few
-                    // letters, and in Portuguese the stitch's has many.)
-                    tool(.fill, "Fill stitch", name: LocalizedStringResource("Fill tool", defaultValue: "Fill"), more: true) {
-                        FillIcon().stroke(style: Self.line)
+                    GridRow {
+                        shapes
+                        type
                     }
                 }
-            }
-            .accessibilityHint("Hold for more tools")
-            .simultaneousGesture(LongPressGesture(minimumDuration: 0.4).onEnded { _ in choosingFill = true })
-            .popover(isPresented: $choosingFill, arrowEdge: .leading) {
-                ToolPicker(model: model, group: .fills)
-            }
-            Group {
-                if model.pathTool == .curvature {
-                    tool(.curvature, "Curvature", name: "Curvature", more: true) {
-                        CurvatureIcon().stroke(style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
-                    }
-                } else {
-                    tool(.pen, "Pen", name: "Pen", more: true) {
-                        PenIcon().stroke(style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
+            } else {
+                select
+                place(.runs, choosing: $choosingRun) {
+                    if model.runTool == .line {
+                        line(more: true)
+                    } else if model.runTool == .border {
+                        border(more: true)
+                    } else {
+                        running(more: true)
                     }
                 }
-            }
-            .accessibilityHint("Hold for more tools")
-            .simultaneousGesture(LongPressGesture(minimumDuration: 0.4).onEnded { _ in choosingPathTool = true })
-            .popover(isPresented: $choosingPathTool, arrowEdge: .leading) {
-                ToolPicker(model: model, group: .paths)
-            }
-            Group {
-                if model.eraseTool == .scissors {
-                    tool(.scissors, "Scissors", name: "Scissors", more: true) {
-                        Image(systemName: "scissors")
-                            .font(.system(size: 19, weight: .medium))
-                    }
-                } else {
-                    tool(.eraser, "Eraser", name: "Eraser", more: true) {
-                        Image(systemName: "eraser")
-                            .font(.system(size: 19, weight: .medium))
+                place(.satins, choosing: $choosingSatin) {
+                    if model.satinTool == .column {
+                        column(more: true)
+                    } else {
+                        satin(more: true)
                     }
                 }
-            }
-            .accessibilityHint("Hold for more tools")
-            .simultaneousGesture(LongPressGesture(minimumDuration: 0.4).onEnded { _ in choosingEraser = true })
-            .popover(isPresented: $choosingEraser, arrowEdge: .leading) {
-                ToolPicker(model: model, group: .erasers)
-            }
-            // Not something the pen does: a shape is added as it's chosen.
-            Button {
-                choosingShape = true
-            } label: {
-                Self.named("Shapes") {
-                    Image(systemName: "square.on.circle")
-                        .font(.system(size: 19, weight: .medium))
-                }
-                .foregroundStyle(Color.plainIcon)
-            }
-            .accessibilityLabel("Shapes")
-            .help("Shapes")
-            .popover(isPresented: $choosingShape, arrowEdge: .leading) {
-                ShapePicker(
-                    recent: settings.recentShapes.compactMap {
-                        ShapeCatalog.item($0, own: settings.ownShapes, downloaded: settings.downloadedShapes)
+                place(.fills, choosing: $choosingFill) {
+                    if model.fillTool == .blob {
+                        blob(more: true)
+                    } else {
+                        fill(more: true)
                     }
-                ) { add($0) } onGallery: { showingGallery = true }
-            }
-            tool(.type, "Type", name: "Type") {
-                Image(systemName: "textformat")
-                    .font(.system(size: 19, weight: .medium))
+                }
+                place(.paths, choosing: $choosingPathTool) {
+                    if model.pathTool == .curvature {
+                        curvature(more: true)
+                    } else {
+                        pen(more: true)
+                    }
+                }
+                place(.erasers, choosing: $choosingEraser) {
+                    if model.eraseTool == .scissors {
+                        scissors(more: true)
+                    } else {
+                        eraser(more: true)
+                    }
+                }
+                shapes
+                type
             }
 
+            // (As far across as the tools are, but for their margins.)
             Divider()
-                .frame(width: 28)
-                .padding(.vertical, 4)
+                .frame(width: wide - 28)
+                .padding(.vertical, tight ? 1 : 4)
 
             Button {
                 choosingThread = true
@@ -184,6 +177,147 @@ struct ToolPalette: View {
                 settings.used(color)
                 model.setPickedThread(color)
             }
+        }
+    }
+
+    /// The arrows over the tools: to the right, they lay them out in two
+    /// columns; then, to the left, they put them back in one.
+    private var columnsButton: some View {
+        let inTwo = settings.toolsInTwoColumns
+        let title: LocalizedStringKey = inTwo ? "Show the tools in one column" : "Show the tools in two columns"
+        return Button {
+            withAnimation(.snappy(duration: 0.25)) {
+                settings.toolsInTwoColumns.toggle()
+            }
+        } label: {
+            Image(systemName: inTwo ? "chevron.left.2" : "chevron.right.2")
+                .font(.system(size: 11, weight: .bold))
+                .frame(width: wide, height: Self.arrows)
+                .contentShape(Rectangle())
+                .foregroundStyle(Color.plainIcon)
+        }
+        .accessibilityLabel(title)
+        .accessibilityIdentifier("tools-columns")
+        .help(title)
+    }
+
+    /// A place tools share, in one column: it shows the one last in hand,
+    /// and held down, offers them all.
+    private func place<Shown: View>(
+        _ group: ToolPicker.Group, choosing: Binding<Bool>, @ViewBuilder shown: () -> Shown
+    ) -> some View {
+        Group(content: shown)
+            .accessibilityHint("Hold for more tools")
+            .simultaneousGesture(LongPressGesture(minimumDuration: 0.4).onEnded { _ in choosing.wrappedValue = true })
+            .popover(isPresented: choosing, arrowEdge: .leading) {
+                ToolPicker(model: model, group: group)
+            }
+    }
+
+    private var select: some View {
+        tool(.select, "Select", name: "Select") {
+            Image(systemName: "cursorarrow")
+                .font(.system(size: 19, weight: .semibold))
+        }
+    }
+
+    private func running(more: Bool) -> some View {
+        tool(.running, "Running stitch", name: "Run", more: more) {
+            RunningIcon().stroke(style: Self.line)
+        }
+    }
+
+    private func line(more: Bool) -> some View {
+        tool(.line, "Line", name: "Line", more: more) {
+            LineIcon().stroke(style: Self.line)
+        }
+    }
+
+    private func border(more: Bool) -> some View {
+        tool(.border, "Border", name: "Border", more: more) {
+            BorderIcon().stroke(style: Self.line)
+        }
+    }
+
+    private func satin(more: Bool) -> some View {
+        tool(.satin, "Satin stitch", name: "Satin", more: more) {
+            SatinIcon().stroke(style: Self.line)
+        }
+    }
+
+    private func column(more: Bool) -> some View {
+        tool(.column, "Satin Column", name: "Column", more: more) {
+            ColumnIcon().stroke(style: Self.line)
+        }
+    }
+
+    private func fill(more: Bool) -> some View {
+        // (Its name of its own: a button has room for few letters, and
+        // in Portuguese the stitch's has many.)
+        tool(.fill, "Fill stitch", name: LocalizedStringResource("Fill tool", defaultValue: "Fill"), more: more) {
+            FillIcon().stroke(style: Self.line)
+        }
+    }
+
+    private func blob(more: Bool) -> some View {
+        tool(.blob, "Blob Brush", name: "Blob", more: more) {
+            Image(systemName: "paintbrush")
+                .font(.system(size: 19, weight: .medium))
+        }
+    }
+
+    private func pen(more: Bool) -> some View {
+        tool(.pen, "Pen", name: "Pen", more: more) {
+            PenIcon().stroke(style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
+        }
+    }
+
+    private func curvature(more: Bool) -> some View {
+        tool(.curvature, "Curvature", name: "Curvature", more: more) {
+            CurvatureIcon().stroke(style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
+        }
+    }
+
+    private func eraser(more: Bool) -> some View {
+        tool(.eraser, "Eraser", name: "Eraser", more: more) {
+            Image(systemName: "eraser")
+                .font(.system(size: 19, weight: .medium))
+        }
+    }
+
+    private func scissors(more: Bool) -> some View {
+        tool(.scissors, "Scissors", name: "Scissors", more: more) {
+            Image(systemName: "scissors")
+                .font(.system(size: 19, weight: .medium))
+        }
+    }
+
+    /// Not something the pen does: a shape is added as it's chosen.
+    private var shapes: some View {
+        Button {
+            choosingShape = true
+        } label: {
+            Self.named("Shapes") {
+                Image(systemName: "square.on.circle")
+                    .font(.system(size: 19, weight: .medium))
+            }
+            .foregroundStyle(Color.plainIcon)
+        }
+        .accessibilityLabel("Shapes")
+        .help("Shapes")
+        .popover(isPresented: $choosingShape, arrowEdge: .leading) {
+            ShapePicker(
+                recent: settings.recentShapes.compactMap {
+                    ShapeCatalog.item($0, own: settings.ownShapes, downloaded: settings.downloadedShapes)
+                }
+            ) { add($0) } onGallery: { showingGallery = true }
+        }
+    }
+
+    private var type: some View {
+        tool(.type, "Type", name: "Type") {
+            Image(systemName: "textformat")
+                .font(.system(size: 19, weight: .medium))
         }
     }
 

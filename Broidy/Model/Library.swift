@@ -67,12 +67,13 @@ final class Library {
 
     /// Opens a design read from an SVG (Broidy's own, or any drawing), as
     /// a new one called `name`: on the hoop it says, or one it fits in.
-    /// Nothing, where it isn't a drawing, or there's nothing to sew of it.
+    /// Nothing, where it isn't a drawing, or there's nothing to sew of it
+    /// (and no picture to draw over, of one of Broidy's own).
     @discardableResult
     func open(svg: String, name: String, unit: LengthUnit) -> DesignModel? {
         guard let opened = Stitcher.opened(svg: svg) else { return nil }
         let design = DesignModel(name: name, hoop: Hoop.usual, unit: unit)
-        guard design.load(opened) > 0 else { return nil }
+        guard design.load(opened) > 0 || !design.references.isEmpty else { return nil }
         if let said = opened.hoop, said.count == 2, Hoop(width: said[0], height: said[1]).isValid {
             design.setHoop(Hoop(width: said[0], height: said[1]))
         } else {

@@ -4,6 +4,8 @@ import BroidyCore
 /// The cloth, in SwiftUI.
 struct CanvasView: UIViewRepresentable {
     var objects: [StitchObject]
+    /// The pictures laid on the cloth to draw over, under everything sewn.
+    var references: [ReferenceImage] = []
     var settings: StitchSettings
     var thread: ThreadColor
     var fingerDraws: Bool
@@ -192,6 +194,7 @@ struct CanvasView: UIViewRepresentable {
         canvas.nodesClose = nodeObject?.closed ?? false
         canvas.nodePoints = nodeObject?.points ?? []
         canvas.setObjects(objects)
+        canvas.setReferences(references)
         canvas.jumps = jumps.map { ($0.at, $0.from, $0.to) }
         canvas.links = links
         canvas.played = played

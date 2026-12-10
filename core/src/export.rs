@@ -4,7 +4,7 @@
 
 use crate::curve::{places_in, places_out};
 use crate::text::{lettered, placed};
-use crate::{Sewn, StitchKind, StitchSettings, color_of, column, drawn, holes_in, ladder_pairs, planned, read_samples};
+use crate::{KeptReference, Sewn, StitchKind, StitchSettings, color_of, column, drawn, holes_in, ladder_pairs, planned, read_samples};
 use broidy_engine::formats::{self, Format};
 use broidy_engine::geom::{Path, Point, Subpath, pt};
 use broidy_engine::model::{Carry, Design, Hoop, Lock, Object, ObjectId, Stitch};
@@ -209,12 +209,14 @@ fn object_of(object: &ExportObject, design: &mut Design) -> Option<Object> {
 /// `hoop_w` by `hoop_h` mm, and each object drawn as it was made (its
 /// outline, its line, its column, its text) and saying how it's sewn, so
 /// it's sewn from the drawing as it is here. In the order they're sewn.
-/// Nothing, where it can't be written.
+/// Under them, `references`: the pictures laid on its cloth to draw over,
+/// which aren't sewn. Nothing, where it can't be written.
 #[uniffi::export]
-pub fn export_svg(name: String, hoop_w: f64, hoop_h: f64, objects: Vec<ExportObject>) -> String {
+pub fn export_svg(name: String, hoop_w: f64, hoop_h: f64, objects: Vec<ExportObject>, references: Vec<KeptReference>) -> String {
     let (w, h) = (hoop_w.clamp(10.0, 2000.0), hoop_h.clamp(10.0, 2000.0));
     let mut design = Design::new(name);
     design.hoop = Hoop::new(w, h);
+    crate::reference::lay(&references, &mut design);
     for object in &objects {
         if let Some(drawn) = kept_object(object, &mut design) {
             design.add(drawn);

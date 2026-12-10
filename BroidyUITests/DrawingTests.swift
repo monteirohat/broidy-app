@@ -24,6 +24,8 @@ final class DrawingTests: XCTestCase {
             "-mcpServer", "NO",
             // (And the cloth looked at as it is to begin with.)
             "-needlePoints", "NO", "-jumps", "NO", "-realisticThread", "NO",
+            // (And the tools in one column, however the last run left them.)
+            "-toolsInTwoColumns", "NO",
         ]
         app.launch()
     }
@@ -768,6 +770,74 @@ final class DrawingTests: XCTestCase {
         copy.tap()
         XCTAssertTrue(app.buttons["Lock Run 2"].waitForExistence(timeout: 5))
         XCTAssertEqual(stitchCount, both + one)
+    }
+
+    func testALayerHeldThenDraggedIsSewnElsewhereInTheOrder() {
+        startDesign()
+        app.buttons["Layers"].tap()
+        // Three lines, drawn to the left of the panel.
+        draw(from: CGVector(dx: 0.18, dy: 0.36), to: CGVector(dx: 0.50, dy: 0.38))
+        draw(from: CGVector(dx: 0.18, dy: 0.48), to: CGVector(dx: 0.50, dy: 0.50))
+        draw(from: CGVector(dx: 0.18, dy: 0.60), to: CGVector(dx: 0.50, dy: 0.62))
+        XCTAssertTrue(layer("Run 3").waitForExistence(timeout: 5))
+        let all = stitchCount
+        /// The layers' names, from the top of the list down.
+        func order() -> [String] {
+            ["Run 1", "Run 2", "Run 3"].sorted { layer($0).frame.minY < layer($1).frame.minY }
+        }
+        /// Holds a layer, then drags it to another's row: `over`, how far
+        /// down that row (its top, to go before it; its bottom, after).
+        func hold(_ name: String, dragTo other: String, over: CGFloat) {
+            layer(name).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(
+                forDuration: 0.8, thenDragTo: layer(other).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: over)),
+                withVelocity: .slow, thenHoldForDuration: 0.4
+            )
+        }
+        XCTAssertEqual(order(), ["Run 1", "Run 2", "Run 3"])
+
+        // The last, held and then dragged to the top, is sewn first.
+        hold("Run 3", dragTo: "Run 1", over: 0.1)
+        let first = expectation(for: NSPredicate { _, _ in self.layer("Run 3").label.hasPrefix("1,") }, evaluatedWith: nil)
+        wait(for: [first], timeout: 5)
+        XCTAssertEqual(order(), ["Run 3", "Run 1", "Run 2"])
+        XCTAssertTrue(layer("Run 1").label.hasPrefix("2,"), layer("Run 1").label)
+        XCTAssertTrue(layer("Run 2").label.hasPrefix("3,"), layer("Run 2").label)
+        // (The same stitches, in another order.)
+        XCTAssertEqual(stitchCount, all)
+        shoot("layer-moved")
+        // The sequence has them in that order too.
+        app.buttons["Sequence"].tap()
+        let sewnFirst = app.descendants(matching: .any).matching(identifier: "sequence-1").firstMatch
+        XCTAssertTrue(sewnFirst.waitForExistence(timeout: 5))
+        XCTAssertTrue(sewnFirst.label.contains("Run 3"), sewnFirst.label)
+        app.buttons["Sequence"].tap()
+        XCTAssertTrue(sewnFirst.waitForNonExistence(timeout: 5))
+        usleep(500_000)
+
+        // One change: Undo has them as they were.
+        app.buttons["Undo"].tap()
+        let back = expectation(for: NSPredicate { _, _ in self.layer("Run 3").label.hasPrefix("3,") }, evaluatedWith: nil)
+        wait(for: [back], timeout: 5)
+        XCTAssertEqual(order(), ["Run 1", "Run 2", "Run 3"])
+
+        // And down: the first, dragged past the last, is sewn last.
+        hold("Run 1", dragTo: "Run 3", over: 0.9)
+        let last = expectation(for: NSPredicate { _, _ in self.layer("Run 1").label.hasPrefix("3,") }, evaluatedWith: nil)
+        wait(for: [last], timeout: 5)
+        XCTAssertEqual(order(), ["Run 2", "Run 3", "Run 1"])
+
+        // A tap still picks a layer, its eye still hides it, and swiped
+        // it still offers to be deleted.
+        layer("Run 2").tap()
+        XCTAssertEqual(picked, "Run 2")
+        app.buttons["Hide Run 2"].tap()
+        XCTAssertTrue(app.buttons["Show Run 2"].waitForExistence(timeout: 5))
+        app.buttons["Show Run 2"].tap()
+        layer("Run 3").swipeLeft(velocity: .slow)
+        XCTAssertTrue(app.buttons["Delete"].waitForExistence(timeout: 5), "swiping the layer offers nothing")
+        app.buttons["Delete"].tap()
+        XCTAssertTrue(layer("Run 3").waitForNonExistence(timeout: 5))
+        XCTAssertTrue(layer("Run 1").label.hasPrefix("2,"), layer("Run 1").label)
     }
 
     /// A place on the screen, in points.
@@ -2652,6 +2722,160 @@ final class DrawingTests: XCTestCase {
         XCTAssertFalse(curvature.exists)
     }
 
+    func testTheToolsAreLaidOutInTwoColumnsAndPutBackInOne() {
+        startDesign()
+        /// A tool's button (or the thread's), by what it's called.
+        func tool(_ name: String) -> XCUIElement {
+            app.buttons[name]
+        }
+        // Over the arrow, at the head of the tools: the arrows that lay
+        // them out in two columns.
+        let columns = app.buttons["tools-columns"]
+        XCTAssertTrue(columns.waitForExistence(timeout: 5), "no arrows over the tools")
+        XCTAssertEqual(columns.label, "Show the tools in two columns")
+        XCTAssertLessThanOrEqual(columns.frame.maxY, tool("Select").frame.minY + 1)
+        XCTAssertEqual(columns.frame.midX, tool("Select").frame.midX, accuracy: 1)
+        // In one column, each is under the last, and the thread under
+        // them all; the tools that share a place are behind the one in it.
+        let one = ["Select", "Running stitch", "Satin stitch", "Fill stitch", "Pen", "Eraser", "Shapes", "Type", "Thread color"]
+        /// The tools are in one column, top to bottom, the thread last.
+        func inOne(_ listed: [String], _ when: String) {
+            for (over, under) in zip(listed, listed.dropFirst()) {
+                XCTAssertTrue(tool(under).exists, "no \(under), \(when)")
+                XCTAssertLessThanOrEqual(tool(over).frame.maxY, tool(under).frame.minY + 1, "\(under) isn't under \(over), \(when)")
+                XCTAssertEqual(tool(over).frame.midX, tool(under).frame.midX, accuracy: 1, "\(under), \(when)")
+            }
+        }
+        inOne(one, "to begin with")
+        let behind = ["Line", "Border", "Satin Column", "Blob Brush", "Curvature", "Scissors"]
+        for name in behind {
+            XCTAssertFalse(tool(name).exists, "\(name) isn't behind another")
+        }
+        let narrow = tool("Select").frame
+        /// All of the tools are on the screen, under the bar at the top
+        /// and over the buttons in the corner.
+        func fits(_ when: String) {
+            let window = app.windows.firstMatch.frame
+            XCTAssertGreaterThanOrEqual(columns.frame.minY, app.buttons["Designs"].frame.maxY, when)
+            XCTAssertLessThanOrEqual(tool("Thread color").frame.maxY, app.buttons["Show view options"].frame.minY, when)
+            XCTAssertGreaterThanOrEqual(tool("Select").frame.minX, window.minX, when)
+            XCTAssertLessThanOrEqual(tool("Thread color").frame.maxY, window.maxY, when)
+        }
+        fits("in one column, upright")
+        shoot("tools-one-column")
+
+        // Tapped, they're in two: every tool there, two to a row, in the
+        // order of their places, and the thread still under them all.
+        columns.tap()
+        XCTAssertTrue(tool("Line").waitForExistence(timeout: 5), "the arrows didn't lay the tools out in two columns")
+        usleep(500_000)
+        XCTAssertEqual(columns.label, "Show the tools in one column")
+        let two = [
+            ("Select", "Running stitch"), ("Line", "Border"), ("Satin stitch", "Satin Column"), ("Fill stitch", "Blob Brush"),
+            ("Pen", "Curvature"), ("Eraser", "Scissors"), ("Shapes", "Type"),
+        ]
+        /// The tools are two to a row, a row under the last, the thread
+        /// under them all and the arrows over them.
+        func inTwo(_ when: String) {
+            for (left, right) in two {
+                XCTAssertTrue(tool(left).exists && tool(right).exists, "no \(left) or no \(right), \(when)")
+                XCTAssertEqual(tool(left).frame.midY, tool(right).frame.midY, accuracy: 1, "\(right) isn't beside \(left), \(when)")
+                XCTAssertLessThanOrEqual(tool(left).frame.maxX, tool(right).frame.minX + 1, "\(right), \(when)")
+                XCTAssertEqual(tool(left).frame.size, narrow.size, "\(left), \(when)")
+            }
+            for (over, under) in zip(two, two.dropFirst()) {
+                XCTAssertLessThanOrEqual(tool(over.0).frame.maxY, tool(under.0).frame.minY + 1, "\(under.0), \(when)")
+                XCTAssertEqual(tool(over.0).frame.midX, tool(under.0).frame.midX, accuracy: 1, "\(under.0), \(when)")
+            }
+            XCTAssertLessThanOrEqual(columns.frame.maxY, tool("Select").frame.minY + 1, when)
+            XCTAssertLessThanOrEqual(tool("Shapes").frame.maxY, tool("Thread color").frame.minY + 1, when)
+            let across = tool("Shapes").frame.union(tool("Type").frame)
+            XCTAssertEqual(tool("Thread color").frame.midX, across.midX, accuracy: 1, when)
+            XCTAssertEqual(columns.frame.midX, across.midX, accuracy: 1, when)
+        }
+        inTwo("upright")
+        XCTAssertEqual(tool("Select").frame.minX, narrow.minX, accuracy: 1)
+        fits("in two columns, upright")
+        shoot("tools-two-columns")
+        // None is behind another: held down, one offers nothing.
+        XCTAssertTrue(tool("Running stitch").isSelected)
+        tool("Running stitch").press(forDuration: 0.9)
+        usleep(500_000)
+        XCTAssertFalse(app.buttons["tool-line"].exists, "in two columns a tool still has others behind it")
+        // Each is taken in hand where it is.
+        tool("Line").tap()
+        XCTAssertTrue(tool("Line").isSelected)
+        XCTAssertFalse(tool("Running stitch").isSelected)
+        draw(from: CGVector(dx: 0.30, dy: 0.40), to: CGVector(dx: 0.60, dy: 0.50))
+        XCTAssertGreaterThan(stitchCount, 10, "the line tool, taken from the second column, drew nothing")
+        // The shapes open beside their button, and the threads beside theirs.
+        tool("Shapes").tap()
+        XCTAssertTrue(app.buttons["more-shapes"].waitForExistence(timeout: 5), "the shapes don't open from the two columns")
+        tap(CGVector(dx: 0.70, dy: 0.90))
+        XCTAssertTrue(app.buttons["more-shapes"].waitForNonExistence(timeout: 5))
+
+        // On its side they fit too, in two columns and in one.
+        XCUIDevice.shared.orientation = .landscapeLeft
+        var waits = 0
+        while app.windows.firstMatch.frame.width < app.windows.firstMatch.frame.height, waits < 20 {
+            usleep(250_000)
+            waits += 1
+        }
+        usleep(700_000)
+        inTwo("on its side")
+        fits("in two columns, on its side")
+        shoot("tools-two-columns-landscape")
+        columns.tap()
+        XCTAssertTrue(tool("Running stitch").waitForNonExistence(timeout: 5), "the arrows didn't put the tools back in one column")
+        usleep(500_000)
+        // Back in one, a place shows the tool last taken of those that
+        // share it: the line, where the running stitch was.
+        let back = ["Select", "Line", "Satin stitch", "Fill stitch", "Pen", "Eraser", "Shapes", "Type", "Thread color"]
+        inOne(back, "on its side")
+        XCTAssertTrue(tool("Line").isSelected)
+        XCTAssertEqual(columns.label, "Show the tools in two columns")
+        shoot("tools-one-column-landscape")
+        fits("in one column, on its side")
+        XCUIDevice.shared.orientation = .portrait
+        waits = 0
+        while app.windows.firstMatch.frame.width > app.windows.firstMatch.frame.height, waits < 20 {
+            usleep(250_000)
+            waits += 1
+        }
+        usleep(700_000)
+        inOne(back, "upright again")
+        XCTAssertEqual(tool("Select").frame.midY, narrow.midY, accuracy: 1)
+        // And held down, it offers the others again.
+        tool("Line").press(forDuration: 0.9)
+        let offered = app.buttons["tool-running"]
+        XCTAssertTrue(offered.waitForExistence(timeout: 5), "back in one column, holding a tool down offers nothing")
+        offered.tap()
+        XCTAssertTrue(tool("Running stitch").waitForExistence(timeout: 5))
+        XCTAssertFalse(tool("Line").exists)
+
+        // In two columns again, and the app closed: they're in two the
+        // next time it's opened.
+        columns.tap()
+        XCTAssertTrue(tool("Line").waitForExistence(timeout: 5))
+        sleep(3)
+        app.terminate()
+        if let flag = app.launchArguments.firstIndex(of: "-toolsInTwoColumns") {
+            app.launchArguments.removeSubrange(flag...(flag + 1))
+        }
+        app.launchArguments.removeAll { $0 == "-freshDesigns" }
+        app.launch()
+        let card = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Untitled'")).firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 10), "the design is gone, the app closed and opened")
+        card.tap()
+        XCTAssertTrue(tool("Select").waitForExistence(timeout: 5), "the design kept didn't open")
+        XCTAssertEqual(columns.label, "Show the tools in one column", "the two columns weren't remembered")
+        inTwo("the app opened again")
+        // (Put back, for whoever uses this tablet next.)
+        columns.tap()
+        XCTAssertTrue(tool("Line").waitForNonExistence(timeout: 5))
+        XCTAssertEqual(columns.label, "Show the tools in two columns")
+    }
+
     func testTheRunHasTheLineToolBehindItWhichDrawsItStraight() {
         startDesign()
         app.buttons["Layers"].tap()
@@ -4293,6 +4517,157 @@ final class DrawingTests: XCTestCase {
         XCTAssertTrue(thread.isSelected)
     }
 
+    func testThePlayerGoesBackToTheStartAndPutsAwayWhatsRoundTheCloth() {
+        // A design of three strokes, each in a thread of its own.
+        app.terminate()
+        app.launchArguments.append("-demo")
+        app.launch()
+        XCTAssertTrue(app.buttons["Select"].waitForExistence(timeout: 5), "the editor didn't open")
+        // With the layers open down the side.
+        app.buttons["Layers"].tap()
+        let layersPanel = app.descendants(matching: .any)["layers-panel"]
+        XCTAssertTrue(layersPanel.waitForExistence(timeout: 5))
+        let viewer = app.buttons["view-player"]
+        viewer.tap()
+        let bar = app.descendants(matching: .any)["player-bar"]
+        XCTAssertTrue(bar.waitForExistence(timeout: 5), "the player didn't open")
+        usleep(600_000)
+        let (restart, hide) = (app.buttons["player-restart"], app.buttons["player-hide-panels"])
+        let (play, previous, next, close) = (
+            app.buttons["player-play"], app.buttons["Previous color"], app.buttons["Next color"], app.buttons["Close player"]
+        )
+        let stitch = app.staticTexts["player-stitch"]
+        /// How many stitches it has sewn.
+        func sewn() -> Int {
+            Int((stitch.value as? String ?? "").components(separatedBy: " / ").first ?? "") ?? -1
+        }
+        // Two more buttons in its bar: one back to the start, before the
+        // one back a thread; one that hides the panels, before the one
+        // that closes it.
+        XCTAssertTrue(restart.exists, "no way back to the start")
+        XCTAssertEqual(restart.label, "Back to start")
+        XCTAssertLessThan(restart.frame.maxX, previous.frame.minX + 1)
+        XCTAssertEqual(restart.frame.midY, previous.frame.midY, accuracy: 1)
+        XCTAssertTrue(hide.exists, "no way to hide the panels")
+        XCTAssertEqual(hide.label, "Hide panels")
+        XCTAssertFalse(hide.isSelected)
+        XCTAssertLessThan(hide.frame.maxX, close.frame.minX + 1)
+        XCTAssertGreaterThan(hide.frame.minX, app.sliders["Speed"].frame.maxX)
+        XCTAssertEqual(hide.frame.midY, close.frame.midY, accuracy: 1)
+        /// All of the bar is on the screen, and all its buttons in it.
+        func fits(_ when: String) {
+            let window = app.windows.firstMatch.frame
+            XCTAssertGreaterThanOrEqual(bar.frame.minX, window.minX, when)
+            XCTAssertLessThanOrEqual(bar.frame.maxX, window.maxX, when)
+            for control in [restart, previous, play, next, hide, close, app.sliders["Speed"]] {
+                XCTAssertGreaterThanOrEqual(control.frame.minX, bar.frame.minX, "\(control.label), \(when)")
+                XCTAssertLessThanOrEqual(control.frame.maxX, bar.frame.maxX, "\(control.label), \(when)")
+            }
+            XCTAssertLessThanOrEqual(restart.frame.maxX, previous.frame.minX + 1, when)
+            XCTAssertLessThanOrEqual(hide.frame.maxX, close.frame.minX + 1, when)
+        }
+        fits("upright")
+        shoot("player-buttons")
+
+        // Back to the start: the first stitch, from wherever it's got
+        // to, and it waits there.
+        if play.label == "Pause" {
+            play.tap()
+        }
+        next.tap()
+        next.tap()
+        XCTAssertGreaterThan(sewn(), 100)
+        XCTAssertTrue(restart.isEnabled)
+        restart.tap()
+        XCTAssertEqual(sewn(), 0)
+        XCTAssertEqual(play.label, "Play")
+        XCTAssertFalse(restart.isEnabled, "at the start, there's no going back to it")
+        // (Played from there, it sews from the first stitch.)
+        next.tap()
+        play.tap()
+        XCTAssertEqual(play.label, "Pause")
+        restart.tap()
+        XCTAssertEqual(sewn(), 0)
+        XCTAssertEqual(play.label, "Play")
+        next.tap()
+
+        // The panels hidden: the bars at the top, the tools, the panel at
+        // the side and the buttons in the corner are gone; the cloth and
+        // the player are all there is.
+        let window = app.windows.firstMatch.frame
+        let panel = layersPanel.frame
+        // (What's blue among them, to see whether they're there: the
+        // arrow among the tools, which is the one in hand, and the
+        // button that adds to the layers. Each a little in from its left.)
+        let (tool, add) = (app.buttons["Select"].frame, app.buttons["layers-add"].frame)
+        let blues = [
+            CGVector(dx: (tool.minX + 10) / window.width, dy: (tool.minY + 10) / window.height),
+            CGVector(dx: (add.minX + 8) / window.width, dy: add.midY / window.height),
+        ]
+        /// How many of them are to be seen.
+        func seen() -> Int {
+            blues.map { color(at: $0) }.count { $0.b > $0.r + 60 }
+        }
+        XCTAssertEqual(seen(), 2, "the tools and the layers aren't there to begin with")
+        hide.tap()
+        XCTAssertTrue(hide.isSelected, "with the panels hidden, the button isn't on")
+        XCTAssertEqual(hide.label, "Show panels")
+        usleep(600_000)
+        XCTAssertEqual(seen(), 0, "the tools or the layers are still to be seen")
+        XCTAssertTrue(bar.exists && canvas.exists)
+        shoot("player-panels-hidden")
+        // (Where a button was, there's nothing to tap: the layers aren't
+        // closed by it, nor the design by the one that goes back.)
+        let (layersButton, designs) = (app.buttons["Layers"].frame, app.buttons["Designs"].frame)
+        point(layersButton.midX, layersButton.midY).tap()
+        point(designs.midX, designs.midY).tap()
+        XCTAssertTrue(bar.exists)
+        // (It still plays, and is still stepped.)
+        let at = sewn()
+        app.buttons["Next stitch"].tap()
+        XCTAssertEqual(sewn(), at + 1)
+        // And with the tablet on its side.
+        XCUIDevice.shared.orientation = .landscapeLeft
+        usleep(900_000)
+        fits("on its side, the panels hidden")
+        XCTAssertTrue(hide.isSelected)
+        shoot("player-panels-hidden-landscape")
+        XCUIDevice.shared.orientation = .portrait
+        usleep(900_000)
+
+        // Tapped again, they're back as they were: the layers open.
+        hide.tap()
+        XCTAssertFalse(hide.isSelected)
+        XCTAssertEqual(hide.label, "Hide panels")
+        usleep(600_000)
+        XCTAssertEqual(seen(), 2, "the tools and the layers didn't come back")
+        XCTAssertTrue(app.buttons["Layers"].isSelected)
+        XCTAssertEqual(layersPanel.frame.minX, panel.minX, accuracy: 1)
+        XCTAssertFalse(app.buttons["Sequence"].isSelected)
+
+        // Hidden, and the player closed: they're back too, and the next
+        // time the player's opened they're not hidden.
+        hide.tap()
+        usleep(600_000)
+        XCTAssertEqual(seen(), 0)
+        close.tap()
+        XCTAssertTrue(bar.waitForNonExistence(timeout: 5))
+        usleep(600_000)
+        XCTAssertEqual(seen(), 2, "the tools and the layers didn't come back with the player closed")
+        XCTAssertTrue(app.buttons["Layers"].isSelected)
+        shoot("player-closed-panels-back")
+        viewer.tap()
+        XCTAssertTrue(bar.waitForExistence(timeout: 5))
+        usleep(600_000)
+        XCTAssertFalse(hide.isSelected)
+        XCTAssertEqual(seen(), 2)
+        // (On its side, with them showing: the bar still fits.)
+        XCUIDevice.shared.orientation = .landscapeLeft
+        usleep(900_000)
+        fits("on its side")
+        shoot("player-buttons-landscape")
+    }
+
     func testTheRunHasTheBorderToolBehindItWhichSewsRoundWhatItTaps() {
         // A round fill in the middle of the hoop, 32 mm by 24.
         app.terminate()
@@ -4683,6 +5058,197 @@ final class DrawingTests: XCTestCase {
         app.buttons["Undo"].tap()
         XCTAssertFalse(layer("box").exists)
         XCTAssertEqual(stitchCount, asShown)
+    }
+
+    /// The color on the screen at a place (as shares of its width and
+    /// height), a few pixels there taken together: red, green and blue,
+    /// each 0 to 255.
+    private func color(at place: CGVector) -> (r: Int, g: Int, b: Int) {
+        guard let image = XCUIScreen.main.screenshot().image.cgImage else { return (0, 0, 0) }
+        let side = 6
+        var pixels = [UInt8](repeating: 0, count: side * side * 4)
+        guard let context = CGContext(
+            data: &pixels, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { return (0, 0, 0) }
+        // (Drawn so those pixels, and no others, are the ones kept.)
+        let (x, y) = (CGFloat(image.width) * place.dx - CGFloat(side) / 2, CGFloat(image.height) * place.dy - CGFloat(side) / 2)
+        context.draw(image, in: CGRect(x: -x, y: -(CGFloat(image.height) - y - CGFloat(side)), width: CGFloat(image.width), height: CGFloat(image.height)))
+        var sums = (0, 0, 0)
+        for at in stride(from: 0, to: pixels.count, by: 4) {
+            sums = (sums.0 + Int(pixels[at]), sums.1 + Int(pixels[at + 1]), sums.2 + Int(pixels[at + 2]))
+        }
+        let count = side * side
+        return (sums.0 / count, sums.1 / count, sums.2 / count)
+    }
+
+    func testAReferenceImageIsLaidUnderTheDesignToDrawOverAndIsntSewn() {
+        // (The tests can't choose among the tablet's photos or files: the
+        // app is told a picture's been chosen, a dark blue ring and a
+        // cross through it on a light ground.)
+        app.terminate()
+        app.launchArguments.append("-pickReference")
+        app.launch()
+        startDesign()
+        app.buttons["Layers"].tap()
+        let add = app.buttons["layers-add"]
+        XCTAssertTrue(add.waitForExistence(timeout: 5), "nothing to add with")
+        add.tap()
+        // After the photo and the file: a picture to draw over.
+        let photoItem = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Photo…'")).firstMatch
+        let fileItem = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'File…'")).firstMatch
+        let item = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Reference Image…'")).firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 5), "no reference image to add")
+        XCTAssertTrue(item.label.contains("A picture to draw over"), item.label)
+        XCTAssertTrue(photoItem.exists && fileItem.exists)
+        shoot("layers-add-reference")
+        item.tap()
+        // From the library, or from the tablet's folders.
+        let (fromPhotos, fromFiles) = (app.buttons["Photo Library"].firstMatch, app.buttons["Files"].firstMatch)
+        XCTAssertTrue(fromPhotos.waitForExistence(timeout: 5), "it isn't asked where the picture is")
+        XCTAssertTrue(fromFiles.exists)
+        shoot("reference-from")
+        fromPhotos.tap()
+
+        // It's among the layers, with how strongly it shows, and nothing
+        // of it is sewn.
+        let row = app.descendants(matching: .any).matching(identifier: "reference-1").firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "the picture isn't among the layers")
+        XCTAssertTrue(row.label.contains("Reference 1") && row.label.contains("50%"), row.label)
+        XCTAssertFalse(app.staticTexts["Nothing drawn yet."].exists)
+        XCTAssertEqual(stitchCount, 0)
+        /// How strongly its row says it shows: the 50 of "50%".
+        func strength() -> Int {
+            Int((row.label.components(separatedBy: ", ").last ?? "").filter(\.isNumber)) ?? -1
+        }
+        // On the cloth, in the middle of the hoop: its cross is there,
+        // pale (a little off the very middle, where the grid has a line).
+        let (middle, beside) = (CGVector(dx: 0.512, dy: 0.508), CGVector(dx: 0.30, dy: 0.27))
+        let cloth = color(at: beside)
+        XCTAssertLessThan(abs(cloth.b - cloth.r), 16, "\(cloth)")
+        let pale = color(at: middle)
+        XCTAssertGreaterThan(pale.b, pale.r + 30, "the picture isn't on the cloth: \(pale)")
+        XCTAssertGreaterThan(pale.r, 100, "it's as strong as it is, not pale: \(pale)")
+        shoot("reference-laid")
+
+        // Drawn over, it's under what's sewn; and what's sewn is listed
+        // over it, numbered as if it weren't there.
+        draw(from: CGVector(dx: 0.18, dy: 0.50), to: CGVector(dx: 0.52, dy: 0.50))
+        XCTAssertTrue(layer("Run 1").waitForExistence(timeout: 5))
+        XCTAssertTrue(layer("Run 1").label.hasPrefix("1,"), layer("Run 1").label)
+        XCTAssertLessThan(layer("Run 1").frame.maxY, row.frame.minY + 1, "the picture isn't under the layers sewn")
+        let sewn = stitchCount
+        XCTAssertGreaterThan(sewn, 10)
+        shoot("reference-drawn-over")
+        // It's not in the sequence: there's the line, and no more.
+        app.buttons["Sequence"].tap()
+        let summary = app.descendants(matching: .any)["sequence-summary"]
+        XCTAssertTrue(summary.waitForExistence(timeout: 5))
+        XCTAssertTrue(summary.label.contains("1 color") && summary.label.contains("\(sewn) stitches"), summary.label)
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "sequence-1").firstMatch.exists)
+        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "sequence-2").firstMatch.exists)
+        app.buttons["Sequence"].tap()
+        XCTAssertTrue(summary.waitForNonExistence(timeout: 5))
+        usleep(500_000)
+        // Held and dragged, it stays under them: it isn't sewn anywhere
+        // in the order.
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.5)).press(
+            forDuration: 0.8, thenDragTo: layer("Run 1").coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.1)),
+            withVelocity: .slow, thenHoldForDuration: 0.4
+        )
+        usleep(500_000)
+        XCTAssertLessThan(layer("Run 1").frame.maxY, row.frame.minY + 1)
+        XCTAssertTrue(layer("Run 1").label.hasPrefix("1,"), layer("Run 1").label)
+        app.buttons["Undo"].tap()
+        XCTAssertTrue(layer("Run 1").waitForNonExistence(timeout: 5))
+        XCTAssertTrue(row.exists, "taking the line back took the picture too")
+
+        // A button in its row sets how strongly it shows: a slider, and
+        // the picture on the cloth changes with it.
+        let opacity = app.buttons["reference-opacity-1"]
+        XCTAssertTrue(opacity.exists, "no button for how strongly it shows")
+        XCTAssertEqual(opacity.frame.midY, row.frame.midY, accuracy: 2)
+        opacity.tap()
+        let slider = app.sliders["reference-opacity-slider"]
+        XCTAssertTrue(slider.waitForExistence(timeout: 5), "the button shows no slider")
+        shoot("reference-opacity")
+        slider.adjust(toNormalizedSliderPosition: 1)
+        // (As near the end as the slider is let go: not to the percent.)
+        let most = strength()
+        XCTAssertGreaterThan(most, 75)
+        let strong = color(at: middle)
+        XCTAssertLessThan(strong.r, pale.r - 40, "stronger, it's no darker on the cloth: \(strong), from \(pale)")
+        shoot("reference-strong")
+        // However far it's dragged, one change to undo.
+        tap(beside)
+        XCTAssertTrue(slider.waitForNonExistence(timeout: 5))
+        app.buttons["Undo"].tap()
+        XCTAssertEqual(strength(), 50)
+        app.buttons["Redo"].tap()
+        XCTAssertEqual(strength(), most)
+        // To nothing, it doesn't show at all.
+        opacity.tap()
+        XCTAssertTrue(slider.waitForExistence(timeout: 5))
+        slider.adjust(toNormalizedSliderPosition: 0)
+        // (As near nothing as the slider is let go: not to the percent.)
+        XCTAssertLessThan(strength(), 20)
+        let gone = color(at: middle)
+        XCTAssertGreaterThan(gone.r, pale.r + 30, "\(gone)")
+        tap(beside)
+        XCTAssertTrue(slider.waitForNonExistence(timeout: 5))
+        app.buttons["Undo"].tap()
+        XCTAssertEqual(strength(), most)
+
+        // Its eye takes it off the cloth, and puts it back: a change each.
+        let hide = app.buttons["Hide Reference 1"]
+        XCTAssertTrue(hide.exists, "the picture has no eye")
+        XCTAssertLessThan(hide.frame.maxX, opacity.frame.minX + 1)
+        hide.tap()
+        XCTAssertTrue(app.buttons["Show Reference 1"].waitForExistence(timeout: 5))
+        let hidden = color(at: middle)
+        XCTAssertLessThan(abs(hidden.b - hidden.r), 16, "hidden, it's still on the cloth: \(hidden)")
+        shoot("reference-hidden")
+        app.buttons["Undo"].tap()
+        XCTAssertTrue(hide.waitForExistence(timeout: 5))
+        XCTAssertLessThan(color(at: middle).r, pale.r - 40)
+
+        // Swiped to the side it's deleted, as a layer is; Undo brings it
+        // back.
+        row.swipeLeft(velocity: .slow)
+        let delete = app.buttons["Delete"]
+        XCTAssertTrue(delete.waitForExistence(timeout: 5), "swiping the picture offers nothing")
+        XCTAssertFalse(app.buttons["Copy"].exists)
+        delete.tap()
+        XCTAssertTrue(row.waitForNonExistence(timeout: 5), "the picture is still listed")
+        XCTAssertTrue(app.staticTexts["Nothing drawn yet."].waitForExistence(timeout: 5))
+        let bare = color(at: middle)
+        XCTAssertLessThan(abs(bare.b - bare.r), 16, "\(bare)")
+        app.buttons["Undo"].tap()
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertEqual(strength(), most)
+
+        // Kept with the design: the app closed and opened again, it's
+        // there as it was, under a line drawn over it.
+        draw(from: CGVector(dx: 0.18, dy: 0.40), to: CGVector(dx: 0.52, dy: 0.40))
+        XCTAssertTrue(layer("Run 1").waitForExistence(timeout: 5))
+        let drawn = stitchCount
+        sleep(3)
+        app.terminate()
+        app.launchArguments.removeAll { $0 == "-pickReference" || $0 == "-freshDesigns" }
+        app.launch()
+        let card = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Untitled'")).firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 10), "the design is gone, the app closed and opened")
+        card.tap()
+        XCTAssertTrue(app.buttons["Select"].waitForExistence(timeout: 5), "the design kept didn't open")
+        XCTAssertEqual(stitchCount, drawn)
+        app.buttons["Layers"].tap()
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "the picture wasn't kept with the design")
+        XCTAssertTrue(row.label.contains("Reference 1"), row.label)
+        XCTAssertEqual(strength(), most)
+        XCTAssertTrue(layer("Run 1").exists)
+        let kept = color(at: middle)
+        XCTAssertGreaterThan(kept.b, kept.r + 30, "kept, the picture isn't on the cloth: \(kept)")
+        shoot("reference-kept")
     }
 
     func testTheAppsMarkOnTheStartScreenSaysWhatThereIsToKnowOfIt() {

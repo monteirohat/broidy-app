@@ -5,8 +5,11 @@ import BroidyCore
 /// it's sewn. Tapping one picks it out on the cloth, alone; its check
 /// picks it with the others checked, or lets it go; its eye takes it off
 /// the cloth, and its lock keeps the arrow from moving it. Swiped to the
-/// left, a layer offers to be deleted (unless it's locked) or copied. As
-/// tall as it's given room for, however few its layers.
+/// left, a layer offers to be deleted (unless it's locked) or copied;
+/// held, then dragged, it's sewn elsewhere in the order (as a row of the
+/// sequence is). Under them all, the pictures the design is drawn over,
+/// which aren't sewn: each with its eye, and a button for how strongly it
+/// shows. As tall as it's given room for, however few its layers.
 struct LayersPanel: View {
     let model: DesignModel
     /// Something's to be added to the design: the button beside the one
@@ -19,6 +22,8 @@ struct LayersPanel: View {
     @State private var showingIssues = false
     /// The layer an issue was about, to bring into sight.
     @State private var shown: StitchObject.ID?
+    /// A picture to draw over is to be added: where from is being asked.
+    @State private var choosingReference = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -63,6 +68,14 @@ struct LayersPanel: View {
                         Text("An SVG drawing or a picture")
                     }
                     .accessibilityIdentifier("add-file")
+                    // Not to sew: to lie under what is, and be drawn over.
+                    Button {
+                        choosingReference = true
+                    } label: {
+                        Label("Reference Image…", systemImage: "photo.on.rectangle")
+                        Text("A picture to draw over")
+                    }
+                    .accessibilityIdentifier("add-reference")
                 } label: {
                     // (Said in a word, and in the accent color: nothing
                     // like the round grey button beside it, which closes.)
@@ -85,6 +98,14 @@ struct LayersPanel: View {
                 .fixedSize()
                 .accessibilityLabel("Add")
                 .accessibilityIdentifier("layers-add")
+                // A reference comes from the library or from the tablet's
+                // folders, as a photo and a file do: which, is asked.
+                .confirmationDialog("Reference Image", isPresented: $choosingReference, titleVisibility: .visible) {
+                    Button("Photo Library") { onAdd(.referencePhoto) }
+                        .accessibilityIdentifier("reference-from-photos")
+                    Button("Files") { onAdd(.referenceFile) }
+                        .accessibilityIdentifier("reference-from-files")
+                }
                 Button(action: onClose) {
                     Image(systemName: "xmark")
                         .font(.system(size: 13, weight: .bold))
@@ -101,7 +122,7 @@ struct LayersPanel: View {
 
             Divider()
 
-            if model.isEmpty {
+            if model.isEmpty, model.references.isEmpty {
                 Text("Nothing drawn yet.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
@@ -143,7 +164,7 @@ struct LayersPanel: View {
         .shadow(color: .black.opacity(0.14), radius: 14, y: 4)
     }
 
-    private var rows: some View {
+    @ViewBuilder private var rows: some View {
         ForEach(Array(model.objects.enumerated()), id: \.element.id) { index, object in
             let picked = model.selection.contains(object.id)
             HStack(spacing: 0) {
@@ -202,7 +223,7 @@ struct LayersPanel: View {
             .padding(.trailing, 4)
             .background(picked ? AnyShapeStyle(.tint.opacity(0.14)) : AnyShapeStyle(.clear))
             .overlay(alignment: .bottom) {
-                if index < model.objects.count - 1 {
+                if index < model.objects.count - 1 || !model.references.isEmpty {
                     Divider()
                         .padding(.leading, 18)
                 }
@@ -230,14 +251,157 @@ struct LayersPanel: View {
                 }
             }
         }
+        // Held, then dragged up or down, a layer is sewn elsewhere in the
+        // order: as a row of the sequence is.
+        .onMove { from, to in model.resequence(from: from, to: to) }
+        // Under them all, as they lie on the cloth: the pictures the
+        // design is drawn over, the one over the others first. They
+        // aren't sewn: not numbered, and not moved among the ones that
+        // are.
+        ForEach(Array(model.references.reversed().enumerated()), id: \.element.id) { index, reference in
+            HStack(spacing: 0) {
+                ReferenceRow(reference: reference)
+                    .accessibilityIdentifier("reference-\(index + 1)")
+                // (Its eye under the others' eyes.)
+                LayerSwitch(
+                    symbol: reference.hidden ? "eye.slash" : "eye",
+                    isOn: reference.hidden,
+                    title: reference.hidden ? "Show \(reference.name)" : "Hide \(reference.name)"
+                ) {
+                    model.setReferenceHidden(!reference.hidden, for: reference.id)
+                }
+                OpacityButton(model: model, reference: reference, number: index + 1)
+            }
+            .padding(.trailing, 4)
+            .overlay(alignment: .bottom) {
+                if index < model.references.count - 1 {
+                    Divider()
+                        .padding(.leading, 18)
+                }
+            }
+            .listRowInsets(EdgeInsets())
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
+            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                Button(role: .destructive) {
+                    model.removeReference(reference.id)
+                } label: {
+                    Label("Delete", systemImage: "trash")
+                        .labelStyle(.iconOnly)
+                }
+                // Red, not the app's blue.
+                .tint(.red)
+            }
+        }
     }
 }
 
 /// What the panel's button adds to a design: a photo from the library, to
-/// sew by its light and dark; or a file from the tablet's folders, a
-/// drawing whose shapes are sewn or a picture to sew as a photo.
+/// sew by its light and dark; a file from the tablet's folders, a
+/// drawing whose shapes are sewn or a picture to sew as a photo; or a
+/// picture to draw over, which isn't sewn, from the library or from the
+/// folders.
 enum LayerAddition {
-    case photo, file
+    case photo, file, referencePhoto, referenceFile
+}
+
+/// A picture the design is drawn over, among the layers: a small picture
+/// of it, its name and how strongly it shows. Faded while it's hidden.
+private struct ReferenceRow: View {
+    let reference: ReferenceImage
+
+    var body: some View {
+        HStack(spacing: 12) {
+            // (It has no thread, and no place in the sewing: the room of
+            // both, so its picture is under the other layers'.)
+            Color.clear
+                .frame(width: 37, height: 42)
+            Image(decorative: reference.picture.image, scale: 1)
+                .resizable()
+                .scaledToFit()
+                .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
+                .padding(5)
+                .frame(width: 44, height: 44)
+                .background(Color(red: 0.945, green: 0.937, blue: 0.918), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                .opacity(reference.hidden ? 0.4 : 1)
+            VStack(alignment: .leading, spacing: 2) {
+                ViewThatFits(in: .horizontal) {
+                    Text(verbatim: reference.name).font(.headline).lineLimit(1)
+                    Text(verbatim: reference.name).font(.subheadline.weight(.semibold)).lineLimit(1)
+                    Text(verbatim: reference.name).font(.headline).lineLimit(2).minimumScaleFactor(0.7)
+                }
+                Text(reference.opacity, format: .percent.precision(.fractionLength(0)))
+                    .font(.caption)
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            .opacity(reference.hidden ? 0.4 : 1)
+            Spacer(minLength: 0)
+        }
+        .padding(.leading, 8)
+        .padding(.trailing, 6)
+        .padding(.vertical, 8)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// How strongly a reference shows, to set: a button in its row that opens
+/// a slider, from not at all to as it is. The picture on the cloth
+/// changes as it's dragged; however far, it's one change to undo.
+private struct OpacityButton: View {
+    let model: DesignModel
+    let reference: ReferenceImage
+    let number: Int
+    @State private var setting = false
+
+    var body: some View {
+        Button {
+            setting = true
+        } label: {
+            Image(systemName: "circle.lefthalf.filled")
+                .font(.system(size: 16, weight: .medium))
+                .foregroundStyle(setting ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                .frame(width: 40, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Opacity of \(reference.name)")
+        .accessibilityValue(Text(reference.opacity, format: .percent.precision(.fractionLength(0))))
+        .accessibilityIdentifier("reference-opacity-\(number)")
+        .help("Opacity")
+        .popover(isPresented: $setting, arrowEdge: .trailing) {
+            HStack(spacing: 12) {
+                Text("Opacity")
+                    .font(.subheadline.weight(.semibold))
+                Slider(
+                    value: Binding(
+                        get: { reference.opacity * 100 },
+                        set: { model.adjustReference(reference.id, opacity: $0.rounded() / 100) }
+                    ),
+                    in: 0...100
+                ) { editing in
+                    // However far it was dragged, it's one change to undo.
+                    if !editing {
+                        model.endAdjusting()
+                    }
+                }
+                .accessibilityLabel("Opacity")
+                .accessibilityValue(Text(reference.opacity, format: .percent.precision(.fractionLength(0))))
+                .accessibilityIdentifier("reference-opacity-slider")
+                Text(reference.opacity, format: .percent.precision(.fractionLength(0)))
+                    .font(.subheadline.weight(.medium))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .frame(width: 50, alignment: .trailing)
+            }
+            .padding(14)
+            .frame(width: 340)
+            .presentationCompactAdaptation(.popover)
+            .onDisappear { model.endAdjusting() }
+        }
+    }
 }
 
 /// The eye or the lock of a layer: plain while it's off, tinted once it's on.

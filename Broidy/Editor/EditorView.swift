@@ -30,6 +30,13 @@ struct EditorView: View {
     @State private var choosingFile = false
     @State private var settingPhoto: PhotoSource?
     @State private var couldNotAdd = false
+    /// The picture being chosen (in the library, or among the folders) is
+    /// one to draw over: laid on the cloth as it is, not sewn.
+    @State private var addingReference = false
+    /// The player's button has put away everything round the cloth: the
+    /// bars at the top, the tools, the panels down the side and the bars
+    /// in the corner. Until it's tapped again, or the player is closed.
+    @State private var panelsHidden = false
     /// How wide the editor is, and how large what floats over it: the bar
     /// at the bottom, the zoom bar in the corner, the bar at the top and
     /// the tools down the left side.
@@ -66,6 +73,18 @@ struct EditorView: View {
     /// gives way, and goes under them.
     private static let leastTopLeft: CGFloat = 330
 
+    /// Everything round the cloth is put away: only the cloth and the
+    /// player show. (What was open is open still, and is there again as
+    /// it was once this is over.)
+    private var cleared: Bool {
+        panelsHidden && model.player != nil
+    }
+
+    /// A panel is open down the right side, and isn't put away.
+    private var sidePanels: Bool {
+        !cleared && (showingLayers || showingSequence || showingStitches || showingLettering)
+    }
+
     /// There's a bar at the bottom: not for the arrow with nothing picked,
     /// nor for the pen tool before it has begun a path.
     private var hasBottomBar: Bool {
@@ -98,7 +117,7 @@ struct EditorView: View {
     private var bottom: BottomLayout {
         let bar = hasBottomBar ? bottomBarSize.width : 0
         guard bar > 0 else { return BottomLayout() }
-        let panels = showingLayers || showingSequence || showingStitches || showingLettering
+        let panels = sidePanels
         let middle = (size.width - bar) / 2
         // (The bar over the zoom bar is in its way too, where it comes
         // down as far as it goes up.)
@@ -119,14 +138,26 @@ struct EditorView: View {
         return BottomLayout(zoomRaised: true, panelsEndAbove: panels)
     }
 
+    /// How far down the screen the bars in the corner begin: the zoom
+    /// bar, and the bar over it.
+    private var cornerTop: CGFloat {
+        size.height - Self.margin - zoomBarSize.height - Self.gap - lookBarSize.height
+            - (bottom.zoomRaised ? bottomBarSize.height + Self.gap : 0)
+    }
+
+    /// How much room the tools have, top to bottom: from under the bar at
+    /// the top to over the bars in the corner, clear of both. (No
+    /// telling, before the editor is laid out.)
+    private var paletteRoom: CGFloat {
+        size.height > 0 ? cornerTop - Self.gap - (Self.margin + topBarHeight + Self.gap) : .infinity
+    }
+
     /// How far up from the middle of the left side the tools go to be
     /// clear of the zoom bar under them, and of the bar over that: no
     /// way, while there's room for them all; and no further up than the
     /// bar at the top lets them.
     private var paletteLift: CGFloat {
-        let zoomTop = size.height - Self.margin - zoomBarSize.height - Self.gap - lookBarSize.height
-            - (bottom.zoomRaised ? bottomBarSize.height + Self.gap : 0)
-        let over = (size.height + paletteSize.height) / 2 + Self.gap - zoomTop
+        let over = (size.height + paletteSize.height) / 2 + Self.gap - cornerTop
         let room = (size.height - paletteSize.height) / 2 - (Self.margin + topBarHeight + Self.gap)
         return max(0, min(over, room))
     }
@@ -144,6 +175,10 @@ struct EditorView: View {
     /// the bar at the top, the tools and the zoom bar on the left, the
     /// panels on the right and the bar at the bottom.
     private var covered: UIEdgeInsets {
+        // (With all of it put away, there's only the player's bar.)
+        guard !cleared else {
+            return UIEdgeInsets(top: 0, left: 0, bottom: Self.margin + bottomBarSize.height, right: 0)
+        }
         return UIEdgeInsets(
             top: Self.margin + topBarHeight + (viewBarFits ? 0 : viewBarSize.height + Self.viewBarDrop),
             left: Self.margin + paletteSize.width,
@@ -153,7 +188,7 @@ struct EditorView: View {
             bottom: hasBottomBar
                 ? Self.margin + bottomBarSize.height + (bottom.zoomRaised ? cornerBars : 0)
                 : cornerBars > 0 ? Self.margin + cornerBars - Self.gap : 0,
-            right: showingLayers || showingSequence || showingStitches || showingLettering ? Self.margin + SidePanel.width : 0
+            right: sidePanels ? Self.margin + SidePanel.width : 0
         )
     }
 
@@ -161,6 +196,7 @@ struct EditorView: View {
         ZStack {
             CanvasView(
                 objects: model.objects,
+                references: model.references,
                 settings: model.settings,
                 thread: model.thread,
                 fingerDraws: settings.fingerDraws,
@@ -245,13 +281,14 @@ struct EditorView: View {
             VStack(spacing: 0) {
                 topBar
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { topBarHeight = $0 }
+                    .putAway(cleared)
                 Spacer(minLength: 0)
                 // The arrow has nothing to set; with something picked, it has
                 // things to do to it. The pen tool, on a path, can end it.
                 Group {
                     if model.player != nil {
                         // It comes up from the bottom of the screen.
-                        PlayerBar(model: model)
+                        PlayerBar(model: model, panelsHidden: $panelsHidden)
                             .transition(.move(edge: .bottom).combined(with: .opacity))
                     } else if hasBottomBar {
                         switch model.tool {
@@ -303,6 +340,7 @@ struct EditorView: View {
             // player's is three rows.)
             .padding(.bottom, bottom.panelsEndAbove ? Self.margin + bottomBarSize.height + Self.gap : Self.margin)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+            .putAway(cleared)
 
             // In the middle at the top, or under the bars there.
             viewBar
@@ -310,14 +348,16 @@ struct EditorView: View {
                 .offset(x: viewBarShift)
                 .padding(.top, Self.margin + (viewBarFits ? 0 : topBarHeight + Self.viewBarDrop))
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .putAway(cleared)
 
             HStack(spacing: 0) {
-                ToolPalette(model: model, settings: settings)
+                ToolPalette(model: model, settings: settings, room: paletteRoom)
                     .onGeometryChange(for: CGSize.self) { $0.size } action: { paletteSize = $0 }
                     .offset(y: -paletteLift)
                 Spacer(minLength: 0)
             }
             .padding(.leading, 16)
+            .putAway(cleared)
 
             // In the bottom left corner; above the bar at the bottom, when
             // that has no room beside it. Over it, how the cloth is
@@ -331,6 +371,7 @@ struct EditorView: View {
             .padding(.leading, Self.margin)
             .padding(.bottom, Self.margin + (bottom.zoomRaised ? bottomBarSize.height + Self.gap : 0))
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+            .putAway(cleared)
         }
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
         .animation(.snappy(duration: 0.25), value: showingLayers)
@@ -338,6 +379,13 @@ struct EditorView: View {
         .animation(.snappy(duration: 0.25), value: showingSequence)
         .animation(.snappy(duration: 0.3), value: model.player != nil)
         .animation(.snappy(duration: 0.25), value: showingLettering)
+        .animation(.snappy(duration: 0.25), value: cleared)
+        // The player closed, what it had put away is back: as it was.
+        .onChange(of: model.player == nil) { _, closed in
+            if closed {
+                panelsHidden = false
+            }
+        }
         // The type tool comes with the lettering panel, which has the
         // side to itself: a text's settings are many.
         .onChange(of: model.tool) { _, tool in
@@ -365,19 +413,24 @@ struct EditorView: View {
         .sheet(isPresented: $showingExport) {
             ExportSheet(model: model, settings: settings)
         }
-        // A picture from the library, to sew as a photo…
+        // A picture from the library, to sew as a photo (or to lay on
+        // the cloth and draw over)…
         .photosPicker(isPresented: $choosingPhoto, selection: $chosenPhoto, matching: .images, preferredItemEncoding: .compatible)
         .onChange(of: chosenPhoto) { _, chosen in
             guard let chosen else { return }
             chosenPhoto = nil
             Task {
                 let file = try? await chosen.loadTransferable(type: Data.self)
-                await setPhoto(from: file)
+                if addingReference {
+                    await layReference(from: file)
+                } else {
+                    await setPhoto(from: file)
+                }
             }
         }
         // …or a file from the tablet's folders: a drawing, whose shapes
-        // are sewn, or a picture again.
-        .fileImporter(isPresented: $choosingFile, allowedContentTypes: [.svg, .image]) { chosen in
+        // are sewn, or a picture again. (To draw over, a picture only.)
+        .fileImporter(isPresented: $choosingFile, allowedContentTypes: addingReference ? [.image] : [.svg, .image]) { chosen in
             guard case .success(let file) = chosen else { return }
             let reached = file.startAccessingSecurityScopedResource()
             defer {
@@ -386,7 +439,11 @@ struct EditorView: View {
                 }
             }
             let data = try? Data(contentsOf: file)
-            if UTType(filenameExtension: file.pathExtension)?.conforms(to: .svg) == true {
+            if addingReference {
+                // (Called by its file's name, without what kind it is.)
+                let name = file.deletingPathExtension().lastPathComponent
+                Task { await layReference(from: data, named: name) }
+            } else if UTType(filenameExtension: file.pathExtension)?.conforms(to: .svg) == true {
                 place(drawing: data)
             } else {
                 Task { await setPhoto(from: data) }
@@ -398,7 +455,11 @@ struct EditorView: View {
         .alert("This couldn't be added.", isPresented: $couldNotAdd) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text("It isn't a picture or an SVG drawing, or there's nothing in it to sew.")
+            if addingReference {
+                Text("It isn't a picture.")
+            } else {
+                Text("It isn't a picture or an SVG drawing, or there's nothing in it to sew.")
+            }
         }
     }
 
@@ -417,10 +478,41 @@ struct EditorView: View {
             place(drawing: Data(base64Encoded: arguments[flag + 1]))
             return
         }
+        // (And `-pickReference`, a picture chosen to draw over, wherever
+        // it was to be chosen from.)
+        if what == .referencePhoto || what == .referenceFile, arguments.contains("-pickReference") {
+            addingReference = true
+            Task { await layReference(from: ReferenceImage.sampleFile) }
+            return
+        }
         #endif
+        addingReference = what == .referencePhoto || what == .referenceFile
         switch what {
-        case .photo: choosingPhoto = true
-        case .file: choosingFile = true
+        case .photo, .referencePhoto: choosingPhoto = true
+        case .file, .referenceFile: choosingFile = true
+        }
+    }
+
+    /// A picture's file was chosen to draw over: it's read (not the main
+    /// thread's work, of a large one) and laid on the cloth, in the
+    /// middle of the hoop, as large as goes whole in it with a little to
+    /// spare. It's called by its file's name; one from the library, which
+    /// shows none, "Reference 1".
+    private func layReference(from file: Data?, named: String? = nil) async {
+        let named = named?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let name = named.isEmpty ? model.newReferenceName : named
+        let (wide, tall) = (model.hoop.width, model.hoop.height)
+        let laid: ReferenceImage? = if let file {
+            await Task.detached(priority: .userInitiated) {
+                ReferenceImage(image: file, name: name, hoopWidth: wide, hoopHeight: tall)
+            }.value
+        } else {
+            nil
+        }
+        if let laid {
+            model.addReference(laid)
+        } else {
+            couldNotAdd = true
         }
     }
 
@@ -506,7 +598,7 @@ struct EditorView: View {
     /// How far aside of the middle it goes, under the others, to be clear
     /// of the panels down the right side.
     private var viewBarShift: CGFloat {
-        guard !viewBarFits, showingLayers || showingSequence || showingStitches || showingLettering else { return 0 }
+        guard !viewBarFits, sidePanels else { return 0 }
         let room = size.width - Self.margin - SidePanel.width - Self.gap
         return min(0, room - (size.width + viewBarSize.width) / 2)
     }
@@ -738,6 +830,16 @@ extension Color {
 }
 
 extension View {
+    /// Put away, with everything else round the cloth, while the player
+    /// has it cleared: not seen, and not touched. It's as it was, once
+    /// it's back. (It's still there to be read aloud: hidden from that
+    /// here, as a group, where its parts are is no longer told right as
+    /// they move.)
+    fileprivate func putAway(_ away: Bool) -> some View {
+        opacity(away ? 0 : 1)
+            .allowsHitTesting(!away)
+    }
+
     /// The look of what floats over the cloth. `cornerRadius`: 26 rounds a
     /// one-row panel's ends right off.
     func floatingPanel(cornerRadius: CGFloat = 26) -> some View {

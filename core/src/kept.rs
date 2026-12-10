@@ -7,7 +7,7 @@
 //! a later version adds, an earlier file hasn't: it reads as not set. A
 //! file a later version wrote in a way of its own isn't read at all.
 
-use crate::{AfterSewn, StitchSettings, TextSettings};
+use crate::{AfterSewn, KeptReference, StitchSettings, TextSettings};
 use serde::{Deserialize, Deserializer, Serialize};
 
 /// The way a design is written now. One written in a later way than this
@@ -21,7 +21,7 @@ pub(crate) fn number<'de, D: Deserializer<'de>>(from: D) -> Result<f64, D::Error
 }
 
 /// Bytes, written as base64.
-mod bytes {
+pub(crate) mod bytes {
     use base64::Engine;
     use base64::engine::general_purpose::STANDARD;
     use serde::{Deserialize, Deserializer, Serializer};
@@ -208,6 +208,10 @@ pub struct KeptDesign {
     /// What's in it, in the order it's sewn.
     #[serde(default)]
     pub objects: Vec<KeptObject>,
+    /// The pictures laid on its cloth to draw over, the first under the
+    /// others: not sewn.
+    #[serde(default)]
+    pub references: Vec<KeptReference>,
 }
 
 /// A design in a file: the way it's written, and the design.
@@ -321,6 +325,16 @@ mod tests {
             notes: "Two lines\nof notes".into(),
             edited: 1_796_000_000.25,
             objects: vec![line, text],
+            references: vec![KeptReference {
+                name: "Sketch".into(),
+                image: vec![0x89, b'P', b'N', b'G', 250, 251],
+                place: vec![80.0, 0.0, 0.0, 40.0, -40.0, -20.0],
+                strength: 0.35,
+                hidden: true,
+                locked: true,
+                file: "sketch".into(),
+                whole: r#"{"id":3,"angle":20.0}"#.into(),
+            }],
         }
     }
 
@@ -333,8 +347,10 @@ mod tests {
         let written = String::from_utf8(file).unwrap();
         assert!(written.contains(r#""version":1"#), "{written}");
         assert!(written.contains(r#""samples":"AAECAwQF"#), "{written}");
+        // (And a picture to draw over as its file's.)
+        assert!(written.contains(r#""image":"iVBOR/r7""#), "{written}");
         // A design with nothing in it, too.
-        let empty = KeptDesign { objects: Vec::new(), ..self::design() };
+        let empty = KeptDesign { objects: Vec::new(), references: Vec::new(), ..self::design() };
         assert_eq!(design_of_kept(design_kept(empty.clone())), Some(empty));
     }
 
@@ -349,6 +365,7 @@ mod tests {
         let design = design_of_kept(file.to_vec()).expect("it reads");
         assert_eq!((design.name.as_str(), design.hoop_w, design.grid, design.unit.as_str()), ("Old", 100.0, None, ""));
         assert_eq!((design.cloth.as_str(), design.weave.as_str()), ("", ""));
+        assert!(design.references.is_empty());
         let object = &design.objects[0];
         assert_eq!(object.settings, unset());
         assert_eq!(object.after, AfterSewn::Trim);

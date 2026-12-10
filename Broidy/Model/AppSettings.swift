@@ -66,6 +66,12 @@ final class AppSettings {
         didSet { defaults.set(realisticThread, forKey: "realisticThread") }
     }
 
+    /// The tools down the left of the editor are laid out in two columns,
+    /// every one of them there. Off, in one, with some behind others.
+    var toolsInTwoColumns: Bool {
+        didSet { defaults.set(toolsInTwoColumns, forKey: "toolsInTwoColumns") }
+    }
+
     /// The threads chosen lately, the latest first: a few, to offer again
     /// before the rest. And the chart the last was chosen from.
     private(set) var recentThreads: [ThreadColor] {
@@ -161,6 +167,7 @@ final class AppSettings {
         showsNeedlePoints = defaults.bool(forKey: "needlePoints")
         showsJumps = defaults.bool(forKey: "jumps")
         realisticThread = defaults.bool(forKey: "realisticThread")
+        toolsInTwoColumns = defaults.bool(forKey: "toolsInTwoColumns")
         recentThreads = (defaults.array(forKey: "recentThreads") ?? []).compactMap(ThreadColor.init(kept:))
         threadChart = defaults.string(forKey: "threadChart") ?? ThreadCharts.basic
         ownThreads = (defaults.array(forKey: "ownThreads") ?? []).compactMap(ThreadColor.init(kept:))

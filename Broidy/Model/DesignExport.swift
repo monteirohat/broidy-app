@@ -76,7 +76,11 @@ extension DesignModel {
         case .png:
             files = [("png", DesignPicture.png(of: objects.filter { !$0.hidden }, on: weave, cloth: cloth) ?? Data())]
         case .svg:
-            let drawing = exportSvg(name: exportName, hoopW: hoop.width, hoopH: hoop.height, objects: sewn)
+            // (The drawing is the design itself: it has the pictures it's
+            // drawn over, as nothing else written out does.)
+            let drawing = exportSvg(
+                name: exportName, hoopW: hoop.width, hoopH: hoop.height, objects: sewn, references: references.map(\.kept)
+            )
             files = [("svg", Data(drawing.utf8))]
         default:
             files = format.extensions.map { ($0, exportMachine(name: exportName, objects: sewn, format: $0)) }

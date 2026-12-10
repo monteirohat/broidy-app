@@ -615,6 +615,12 @@ final class StitchCanvasView: UIView, UIGestureRecognizerDelegate {
     /// that isn't shown much larger than it is.
     private static let weaveSides = [16, 32, 64, 128, 256, 512]
     private let gridLayer = CAShapeLayer()
+    /// The pictures laid on the cloth to draw over: on the cloth, its
+    /// weave and its grid, under everything sewn. A layer each, the first
+    /// under the others.
+    private let referencesLayer = CALayer()
+    private var references: [ReferenceImage] = []
+    private var referenceLayers: [UUID: CALayer] = [:]
     private let objectsLayer = CALayer()
     private let live = ThreadLayer()
     private let selectionLayer = CAShapeLayer()
@@ -818,7 +824,8 @@ final class StitchCanvasView: UIView, UIGestureRecognizerDelegate {
         aimLabel.contentsScale = traitCollection.displayScale
         aimLabel.isHidden = true
         let subs: [CALayer?] = [
-            hoopLayer, weaveLayer, gridLayer, axesLayer, yarn?.layer, objectsLayer, live.layer, paintLayer, paintLineLayer,
+            hoopLayer, weaveLayer, gridLayer, axesLayer, referencesLayer, yarn?.layer, objectsLayer, live.layer, paintLayer,
+            paintLineLayer,
             pathLayer, pathHandlesLayer, pathPointsLayer, pathEndLayer,
             selectionLayer, handlesLayer, knobLayer, bandLayer,
             nodeLineLayer, nodeArmsLayer, nodeBallsLayer, nodeDotsLayer, cutLineLayer, cutDotLayer, jumpLayer, needleLayer,
@@ -931,6 +938,56 @@ final class StitchCanvasView: UIView, UIGestureRecognizerDelegate {
             }
         }
         describe()
+    }
+
+    /// The pictures the design is drawn over, the first under the others:
+    /// each as strongly as it shows, and not at all while it's hidden.
+    /// However the cloth is shown (shapes, thread, stitch lines, or sewn
+    /// by the player), they're under it.
+    func setReferences(_ new: [ReferenceImage]) {
+        guard new != references else { return }
+        references = new
+        let kept = Set(new.map(\.id))
+        for (id, gone) in referenceLayers where !kept.contains(id) {
+            gone.removeFromSuperlayer()
+            referenceLayers[id] = nil
+        }
+        without {
+            for (index, reference) in new.enumerated() {
+                let shown: CALayer
+                if let have = referenceLayers[reference.id] {
+                    shown = have
+                } else {
+                    // Its pixels, laid from its top left by where it lies.
+                    shown = CALayer()
+                    shown.anchorPoint = .zero
+                    shown.bounds = CGRect(x: 0, y: 0, width: reference.picture.image.width, height: reference.picture.image.height)
+                    shown.contents = reference.picture.image
+                    shown.minificationFilter = .trilinear
+                    referenceLayers[reference.id] = shown
+                    referencesLayer.addSublayer(shown)
+                }
+                shown.isHidden = reference.hidden
+                shown.opacity = Float(reference.opacity)
+                // Laid later lies on top.
+                shown.zPosition = CGFloat(index)
+            }
+            showReferences()
+        }
+    }
+
+    /// Lays each reference where it lies on the cloth, as the cloth is
+    /// shown now.
+    private func showReferences() {
+        let toView = toView
+        for reference in references {
+            guard let shown = referenceLayers[reference.id] else { continue }
+            // (From its pixels to a square of one by one, to its place
+            // on the cloth, to the view.)
+            let unit = CGAffineTransform(scaleX: 1 / shown.bounds.width, y: 1 / shown.bounds.height)
+            shown.position = .zero
+            shown.setAffineTransform(unit.concatenating(reference.place).concatenating(toView))
+        }
     }
 
     /// Shows the cloth at `target`, points a mm: what's in the middle of
@@ -1443,6 +1500,7 @@ final class StitchCanvasView: UIView, UIGestureRecognizerDelegate {
             axesLayer.path = axes
             showRulers(round: frame.applying(toView))
 
+            showReferences()
             for (id, shown) in layers {
                 shown.show(under: placement(of: id), scale: scale)
             }

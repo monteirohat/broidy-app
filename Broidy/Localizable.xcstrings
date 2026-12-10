@@ -191,6 +191,16 @@
         }
       }
     },
+    "A picture to draw over": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uma imagem para desenhar por cima"
+          }
+        }
+      }
+    },
     "A piece of thread %@ mm long between two cuts: it may pull out, and a trimmer can miss it.": {
       "localizations": {
         "pt-BR": {
@@ -537,6 +547,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Automático"
+          }
+        }
+      }
+    },
+    "Back to start": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voltar ao início"
           }
         }
       }
@@ -1514,6 +1534,16 @@
         }
       }
     },
+    "Files": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arquivos"
+          }
+        }
+      }
+    },
     "File…": {
       "localizations": {
         "pt-BR": {
@@ -1862,6 +1892,16 @@
         }
       }
     },
+    "Hide panels": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocultar painéis"
+          }
+        }
+      }
+    },
     "Hide view options": {
       "localizations": {
         "pt-BR": {
@@ -1978,6 +2018,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Não é uma imagem nem um desenho SVG, ou não há nada para bordar nele."
+          }
+        }
+      }
+    },
+    "It isn't a picture.": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não é uma imagem."
           }
         }
       }
@@ -2673,6 +2723,26 @@
         }
       }
     },
+    "Opacity": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opacidade"
+          }
+        }
+      }
+    },
+    "Opacity of %@": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opacidade de %@"
+          }
+        }
+      }
+    },
     "Open": {
       "localizations": {
         "pt-BR": {
@@ -2810,6 +2880,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Foto %lld"
+          }
+        }
+      }
+    },
+    "Photo Library": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biblioteca de fotos"
           }
         }
       }
@@ -3063,6 +3143,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Refazer"
+          }
+        }
+      }
+    },
+    "Reference %lld": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Referência %lld"
+          }
+        }
+      }
+    },
+    "Reference Image": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imagem de referência"
+          }
+        }
+      }
+    },
+    "Reference Image…": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imagem de referência…"
           }
         }
       }
@@ -3503,6 +3613,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mostrar %@"
+          }
+        }
+      }
+    },
+    "Show panels": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar painéis"
+          }
+        }
+      }
+    },
+    "Show the tools in one column": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar as ferramentas em uma coluna"
+          }
+        }
+      }
+    },
+    "Show the tools in two columns": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar as ferramentas em duas colunas"
           }
         }
       }

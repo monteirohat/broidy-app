@@ -112,7 +112,8 @@ extension DesignModel {
             author: author,
             notes: notes,
             edited: edited.timeIntervalSince1970,
-            objects: objects.map(\.kept)
+            objects: objects.map(\.kept),
+            references: references.map(\.kept)
         )
     }
 
@@ -132,7 +133,8 @@ extension DesignModel {
             author: kept.author,
             notes: kept.notes,
             edited: Date(timeIntervalSince1970: kept.edited),
-            objects: kept.objects.compactMap(StitchObject.init(kept:))
+            objects: kept.objects.compactMap(StitchObject.init(kept:)),
+            references: kept.references.compactMap(ReferenceImage.init(kept:))
         )
     }
 }
