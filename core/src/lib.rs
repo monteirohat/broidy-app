@@ -3153,8 +3153,16 @@ mod tests {
         let whale = read.shapes.iter().find(|shape| shape.id == "whale").expect("no whale");
         assert_eq!(whale.group, "animals");
         assert_eq!(catalog_title(whale.titles.clone(), "pt-BR".into()), "Baleia");
-        assert_eq!(catalog_title(whale.titles.clone(), "de".into()), "Whale");
+        // (In a language the catalog names it in, and in one it doesn't.)
+        assert_eq!(catalog_title(whale.titles.clone(), "de".into()), "Wal");
+        assert_eq!(catalog_title(whale.titles.clone(), "ja".into()), "Whale");
         assert!(whale.outline.split(' ').count() > 20);
+        // The shapes for patches: a shield is a shape as any other; a
+        // round badge, an emblem, isn't one the app adds yet.
+        let shield = read.shapes.iter().find(|shape| shape.id == "shield-1").expect("no shield");
+        assert_eq!(shield.group, "patches");
+        assert!(read.groups.iter().any(|group| group.id == "patches"));
+        assert!(read.shapes.iter().all(|shape| !shape.outline.is_empty() && !shape.id.starts_with("round-badge")));
         // What isn't a catalog is none.
         assert!(shape_catalog(b"<html>".to_vec()).is_none());
     }

@@ -98,7 +98,10 @@ pub fn shapes_in_file(file: Vec<u8>) -> Vec<Vec<f64>> {
 }
 
 /// The catalog of shapes in `json` (its `index.json`), with only the
-/// shapes there are to use: none, of what isn't a catalog.
+/// shapes there are to use: none, of what isn't a catalog. (An emblem,
+/// a shape that's a line with circles and words within it, isn't one
+/// the app adds yet: it's passed over, as the app from before the
+/// catalog had any passes it over.)
 #[uniffi::export]
 pub fn shape_catalog(json: Vec<u8>) -> Option<ShapeCatalogRead> {
     let catalog = Catalog::read(&json).ok()?;
@@ -107,6 +110,7 @@ pub fn shape_catalog(json: Vec<u8>) -> Option<ShapeCatalogRead> {
             .map(|group| CatalogGroupRead { id: group.id.clone(), titles: names(&group.title) })
             .collect(),
         shapes: (catalog.shapes.iter())
+            .filter(|shape| shape.emblem.is_none())
             .map(|shape| CatalogShapeRead {
                 id: shape.id.clone(),
                 group: shape.group.clone(),
