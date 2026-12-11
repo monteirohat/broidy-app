@@ -90,8 +90,17 @@ from the following projects, each under its own license.
   color another number has too (from ZigZag's
   `src/formats/madeira_data.rs`); and its thread library
   (`src/formats/thread_library/`, unchanged), from which the charts of
-  Isacord Polyester and Madeira Polyneon have their threads' names, and
-  Isacord's the threads it lacked.
+  Isacord Polyester and Madeira Polyneon have their threads' names,
+  Isacord's the threads it lacked, and the app eighteen charts it has
+  from nowhere else: Anchor, Coats Alcazar, Coats Sylko USA, DMC,
+  Fil-Tec Glide, Floriani Polyester, Gunold Polyester, Gütermann
+  Creativ Dekor, Hemingworth, Madeira Burmilana, Madeira Rayon,
+  Marathon Polyester, Marathon Rayon, Mettler Poly Sheen,
+  Robison-Anton Polyester, Simthread Polyester, Sulky Polyester and
+  WonderFil Polyester. Each table's first line says where ZigZag has it
+  from: Marathon's two from Marathon Australia's shop and its cone
+  photos fitted to Marathon's own color cards, the rest from
+  patchempire.com's thread color charts.
 
 Those texts and tables stay under the Apache License 2.0: Broidy's MIT
 License doesn't cover them. The rest of the app, and the engine it's

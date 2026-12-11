@@ -467,19 +467,24 @@ pub struct ThreadChart {
 }
 
 /// The charts of threads there are to choose from: the engine's (which
-/// names a design's threads by them).
+/// names a design's threads by them). The six there were first, as they
+/// were listed; then every other line the engine has, by its maker's
+/// name, in the engine's order.
 #[uniffi::export]
 pub fn thread_charts() -> Vec<ThreadChart> {
     use broidy_engine::threads::Chart;
-    [
+    let first = [
         (Chart::Madeira, "Madeira Polyneon"),
         (Chart::Sulky, "Sulky Rayon"),
         (Chart::Brother, "Brother"),
         (Chart::Isacord, "Isacord Polyester"),
         (Chart::RobisonAnton, "Robison-Anton Rayon"),
         (Chart::Janome, "Janome"),
-    ]
-    .into_iter()
+    ];
+    let more = (Chart::ALL.into_iter())
+        .filter(|chart| !first.iter().any(|(listed, _)| listed == chart))
+        .map(|chart| (chart, chart.name()));
+    (first.into_iter().chain(more))
     .map(|(chart, name)| {
         let mut threads: Vec<ChartThread> = Vec::new();
         for thread in chart.threads() {
@@ -2793,9 +2798,35 @@ mod tests {
         let charts = thread_charts();
         let names: Vec<&str> = charts.iter().map(|c| c.name.as_str()).collect();
         assert_eq!(
-            names,
+            names[..6],
             ["Madeira Polyneon", "Sulky Rayon", "Brother", "Isacord Polyester", "Robison-Anton Rayon", "Janome"]
         );
+        // After the six there were first, every other line the engine
+        // has: eighteen more, each with threads of its own.
+        assert_eq!(
+            names[6..],
+            [
+                "Anchor",
+                "Coats Alcazar",
+                "Coats Sylko USA",
+                "DMC",
+                "Fil-Tec Glide",
+                "Floriani Polyester",
+                "Gunold Polyester",
+                "Gütermann Creativ Dekor",
+                "Hemingworth",
+                "Madeira Burmilana",
+                "Madeira Rayon",
+                "Marathon Polyester",
+                "Marathon Rayon",
+                "Mettler Poly Sheen",
+                "Robison-Anton Polyester",
+                "Simthread Polyester",
+                "Sulky Polyester",
+                "WonderFil Polyester"
+            ]
+        );
+        assert!(charts.iter().all(|chart| chart.threads.len() > 20), "{names:?}");
         // Madeira's, by number; the others by name and number.
         let madeira = &charts[0].threads;
         assert_eq!(madeira.len(), 428);

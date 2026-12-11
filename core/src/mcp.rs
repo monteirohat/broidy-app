@@ -734,6 +734,124 @@ mod tests {
     }
 
     #[test]
+    fn an_agent_makes_shapes_of_shapes_in_the_apps_designs() {
+        use_text_fonts(concat!(env!("CARGO_MANIFEST_DIR"), "/../Broidy/Fonts").to_string());
+        let app = App::default();
+        let server = McpServer::new(Box::new(app.clone()), vec!["Hershey Sans".to_string()]);
+        // What needs no more of a design than its objects is offered
+        // here; what needs its cloth, a machine, a picture laid to draw
+        // over or a file isn't.
+        let tools = mcp_tools();
+        assert_eq!(tools.len(), 45);
+        for there in ["combine_shapes", "cut_objects", "build_shape", "get_stitches", "erase", "snip", "measure"] {
+            assert!(tools.iter().any(|tool| tool.name == there), "{there}");
+        }
+        for gone in ["export", "redo", "list_machines", "new_swatch", "trace_reference", "set_stitches", "save_design", "add_layer"] {
+            assert!(!tools.iter().any(|tool| tool.name == gone), "{gone}");
+        }
+
+        said(&server, "new_design", json!({"name": "Shapes", "hoop": {"width": 130, "height": 180}}));
+        let add = |shape: Value, kind: &str| {
+            let added = said(&server, "add_shape", json!({"design": "d1", "shape": shape, "stitch": {"kind": kind}, "thread": "#c8102e"}));
+            added["objects"][0]["id"].as_u64().expect("its number")
+        };
+        let kinds = || app.design("d1").iter().map(|object| object.object.settings.kind).collect::<Vec<_>>();
+        let rows = |said: &Value| said["objects"].as_array().expect("objects").clone();
+        let number = |row: &Value| row["id"].as_u64().expect("its number");
+        let wide = |row: &Value| row["bounds"][2].as_f64().expect("a bound") - row["bounds"][0].as_f64().expect("a bound");
+
+        // Two discs made one shape: the app has the one, a fill still,
+        // and it's read again as it was left.
+        let back = add(json!({"kind": "circle", "radius": 10, "center": [0, 0]}), "fill");
+        let front = add(json!({"kind": "circle", "radius": 10, "center": [10, 0]}), "fill");
+        let one = said(&server, "combine_shapes", json!({"design": "d1", "ids": [back, front], "how": "unite"}));
+        let whole = number(&rows(&one)[0]);
+        assert_eq!(kinds(), [crate::StitchKind::Fill]);
+        let seen = said(&server, "get_design", json!({"design": "d1"}));
+        assert_eq!(rows(&seen).len(), 1);
+        assert_eq!(number(&rows(&seen)[0]), whole);
+        assert!((wide(&rows(&seen)[0]) - 30.0).abs() < 0.5, "{seen}");
+
+        // Cut with the knife, it's two; one of them given a border and
+        // a copy bigger all round.
+        let halves = said(&server, "cut_objects", json!({"design": "d1", "along": [[5, -20], [5, 20]]}));
+        assert_eq!(rows(&halves).len(), 2, "{halves}");
+        assert_eq!(app.design("d1").len(), 2);
+        let half = number(&rows(&halves)[0]);
+        let border = said(&server, "add_border", json!({"design": "d1", "ids": [half]}));
+        // (The app has a border; an agent is told of one as the needle
+        // points it's sewn by, as of any border here.)
+        assert_eq!(rows(&border).len(), 1, "{border}");
+        assert!(kinds().contains(&crate::StitchKind::Border), "{:?}", kinds());
+        let bigger = said(&server, "offset_objects", json!({"design": "d1", "ids": [half], "by": 2}));
+        assert_eq!(rows(&bigger).len(), 1, "{bigger}");
+        assert_eq!(app.design("d1").len(), 4);
+
+        // A line: its stitches read, and what the thread does after it.
+        // The app has it with a jump after.
+        let line = add(json!({"kind": "line", "from": [-30, 40], "to": [-10, 40]}), "run");
+        let read = said(&server, "get_stitches", json!({"design": "d1", "id": line}));
+        assert_eq!(read["by_hand"], false);
+        assert!(read["stitches"].as_u64().expect("stitches") >= 2, "{read}");
+        let read = said(&server, "get_stitches", json!({"design": "d1", "id": line, "run": 0}));
+        // (From whichever end the needle comes to it.)
+        assert_eq!(read["points"][0][1], 40.0, "{read}");
+        said(&server, "set_after", json!({"design": "d1", "id": line, "after": "jump"}));
+        let kept = app.design("d1");
+        let sewn = kept.last().expect("the line");
+        assert_eq!((sewn.object.settings.kind, sewn.object.after), (crate::StitchKind::Running, crate::AfterSewn::Jump));
+
+        // Words made shapes are shapes in the app; the eraser and the
+        // scissors leave it the pieces; copies in a row are its objects.
+        let words = said(&server, "add_text", json!({"design": "d1", "text": "Oi", "size": 10, "thread": "#0a3d91", "at": [0, -40]}));
+        let words = number(&rows(&words)[0]);
+        // (Their case set first: words still, in the app.)
+        let upper = said(&server, "adjust_text", json!({"design": "d1", "id": words, "case": "upper"}));
+        assert_eq!(rows(&upper)[0]["text"]["text"], "OI");
+        assert!(app.design("d1").iter().any(|object| object.object.text.as_ref().is_some_and(|text| text.text == "OI")));
+        let shapes = said(&server, "text_to_shapes", json!({"design": "d1", "ids": [words]}));
+        assert!(rows(&shapes)[0].get("text").is_none(), "{shapes}");
+        assert!(app.design("d1").iter().all(|object| object.object.text.is_none()));
+        let bar = add(json!({"kind": "line", "from": [-30, 60], "to": [30, 60]}), "run");
+        let rubbed = said(&server, "erase", json!({"design": "d1", "ids": [bar], "along": [[0, 55], [0, 65]], "size": 4}));
+        assert_eq!(rows(&rubbed).len(), 2, "{rubbed}");
+        let had = app.design("d1").len();
+        let cut = said(&server, "snip", json!({"design": "d1", "at": [-16, 60.2]}));
+        assert_eq!(rows(&cut).len(), 2, "{cut}");
+        assert_eq!(app.design("d1").len(), had + 1);
+        let dot = add(json!({"kind": "circle", "radius": 2, "center": [-40, -70]}), "fill");
+        let had = app.design("d1").len();
+        let row = said(&server, "repeat_objects", json!({"design": "d1", "ids": [dot], "copies": 3, "move": [10, 0]}));
+        assert_eq!(rows(&row).len(), 3);
+        assert_eq!(app.design("d1").len(), had + 3);
+
+        // A fill's rows aimed, and a measure taken.
+        let square = add(json!({"kind": "rect", "width": 20, "height": 20, "center": [40, 60]}), "fill");
+        said(&server, "aim_fill", json!({"design": "d1", "ids": [square], "angle": 30}));
+        let aimed = app.design("d1");
+        let fill = aimed.last().expect("the square");
+        assert!(fill.object.settings.angle.is_some_and(|angle| (angle - 30.0).abs() < 0.01), "{:?}", fill.object.settings.angle);
+        let measured = said(&server, "measure", json!({"design": "d1", "from": [0, 0], "to": [30, 40]}));
+        assert_eq!(measured["distance"], 50.0);
+        // A drawing used as a fill's motif: the app has a motif fill.
+        let zig = add(json!({"kind": "polygon", "points": [[50, 30], [52, 27], [54, 30]], "closed": false}), "run");
+        let motif = said(&server, "use_as_motif", json!({"design": "d1", "ids": [square, zig]}));
+        assert_eq!(rows(&motif)[0]["kind"], "motif", "{motif}");
+        assert!(kinds().contains(&crate::StitchKind::Motif), "{:?}", kinds());
+        // And all of it fitted in the hoop, each object the app's.
+        let had = app.design("d1").len();
+        said(&server, "fit_in_hoop", json!({"design": "d1"}));
+        assert_eq!(app.design("d1").len(), had);
+
+        // And each of those was one change of the app's, to take back:
+        // the fitting, then the motif, whose drawing is there again.
+        said(&server, "undo", json!({"design": "d1"}));
+        said(&server, "undo", json!({"design": "d1"}));
+        assert_eq!(app.design("d1").len(), had + 1);
+        assert!(!kinds().contains(&crate::StitchKind::Motif), "{:?}", kinds());
+    }
+
+    #[test]
     fn the_three_agents_are_each_told_of_the_server_their_own_way() {
         let agents = mcp_agents("http://10.0.0.5:7265/mcp/abcd2345".into());
         let names: Vec<&str> = agents.iter().map(|agent| agent.name.as_str()).collect();

@@ -45,7 +45,7 @@ Version 1.0.0, on the [App Store](https://apps.apple.com/app/broidy/id6844669060
   sewn as a sashiko, in one of ten patterns.
 - **Arrange**: move, resize, turn and reshape by its points what's drawn;
   layers to hide, lock, copy and delete; the sequence it's sewn in, a color
-  block at a time; threads from the charts of six makers.
+  block at a time; threads from twenty-four charts of the makers'.
 - **See**: the cloth as shapes, thread or stitch lines, with a grid and
   rulers, and a player that sews the design a stitch at a time. The eye in
   the corner (over the zoom bar's arrow) has the grid, a dot at each needle
@@ -222,8 +222,9 @@ It stands on other people's work:
 - Madeira's own shade card: the thread chart of Madeira Polyneon.
 - [ZigZag](https://github.com/simpsoka/zigzag): part of the Brazilian
   Portuguese and, in the engine, the list of machines, the names of
-  Isacord's and Madeira's threads and part of their charts, under the
-  Apache License 2.0.
+  Isacord's and Madeira's threads and part of their charts, and the
+  charts of eighteen more lines of thread, under the Apache License
+  2.0.
 - The lettering fonts: eleven from Google Fonts, and six drawn in single
   lines (the Hershey fonts, the EMS fonts and Relief SingleLine).
 
