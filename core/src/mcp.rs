@@ -742,7 +742,7 @@ mod tests {
         // here; what needs its cloth, a machine, a picture laid to draw
         // over or a file isn't.
         let tools = mcp_tools();
-        assert_eq!(tools.len(), 45);
+        assert_eq!(tools.len(), 46);
         for there in ["combine_shapes", "cut_objects", "build_shape", "get_stitches", "erase", "snip", "measure"] {
             assert!(tools.iter().any(|tool| tool.name == there), "{there}");
         }
