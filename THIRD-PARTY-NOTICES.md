@@ -76,12 +76,14 @@ from the following projects, each under its own license.
 >
 > Licensed under the Apache License, Version 2.0.
 
-- Part of the Brazilian Portuguese: where a text of the app in Portuguese
+- Part of what the app says: where a text of its interface
   (`Broidy/Localizable.xcstrings`, `Broidy/Fabrics.xcstrings`) is word for
-  word the same as in ZigZag's translation (`po/pt_BR.po`), it's ZigZag's.
-  That's about 190 of the app's 470 texts, mostly the names of tools,
-  stitches, settings and fabrics, such as "Num demarcador", "Pincel de
-  bolhas", "Linha realista", "Ponto corrido até o próximo" and "Malha
+  word the same as ZigZag has it in that language (`po/zigzag.pot` for
+  its English, `po/pt_BR.po` for its Brazilian Portuguese), it's
+  ZigZag's. That's about 215 of the app's 490 texts in English and about
+  210 in Portuguese, mostly the names of tools, stitches, settings and
+  fabrics, such as "Blob Brush", "Run to Next", "Num demarcador",
+  "Pincel de bolhas", "Ponto corrido até o próximo" and "Malha
   furadinha".
 - In the engine the app is built on, tables of data: the list of
   machines a design can be made for (ZigZag's
@@ -105,6 +107,12 @@ from the following projects, each under its own license.
 Those texts and tables stay under the Apache License 2.0: Broidy's MIT
 License doesn't cover them. The rest of the app, and the engine it's
 built on, is Broidy's own code and isn't taken from ZigZag.
+
+Broidy learned from ZigZag as well, without taking its code: a good deal
+of what the app does was built after seeing how ZigZag does it, the
+seventeen kinds of cloth a design is previewed on (the same ones, by the
+same names) among them. The thanks for all of it are in the
+[README](README.md#thanks) and in the app's About sheet.
 
 ## VectorCraft
 

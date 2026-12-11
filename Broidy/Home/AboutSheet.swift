@@ -2,7 +2,7 @@ import SwiftUI
 import BroidyCore
 
 /// About Broidy: which version this is, of the app and of the engine it
-/// sews with; and where its home is.
+/// sews with; where its home is; and its thanks.
 struct AboutSheet: View {
     @Environment(\.dismiss) private var dismiss
 
@@ -46,6 +46,15 @@ struct AboutSheet: View {
                     link("Broidy on GitHub", "https://github.com/monteirohat/broidy-app", identifier: "about-app-github")
                 } header: {
                     Text("Help")
+                }
+                Section {
+                    Text("With thanks to ZigZag and the people who make it.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("about-thanks")
+                    link("ZigZag on GitHub", "https://github.com/simpsoka/zigzag", identifier: "about-zigzag-github")
+                } header: {
+                    Text("Thanks")
                 }
             }
             .navigationTitle("About Broidy")

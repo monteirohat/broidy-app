@@ -4840,6 +4840,36 @@
           }
         }
       }
+    },
+    "Thanks": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agradecimento"
+          }
+        }
+      }
+    },
+    "With thanks to ZigZag and the people who make it.": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Com um agradecimento ao ZigZag e a quem o faz."
+          }
+        }
+      }
+    },
+    "ZigZag on GitHub": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ZigZag no GitHub"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

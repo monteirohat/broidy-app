@@ -220,8 +220,8 @@ It stands on other people's work:
 - [libembroidery](https://github.com/Embroidermodder/libembroidery): the
   thread charts of Isacord, Sulky and Robison-Anton.
 - Madeira's own shade card: the thread chart of Madeira Polyneon.
-- [ZigZag](https://github.com/simpsoka/zigzag): part of the Brazilian
-  Portuguese and, in the engine, the list of machines, the names of
+- [ZigZag](https://github.com/simpsoka/zigzag): part of what the app
+  says, in English and in Portuguese, and, in the engine, the list of machines, the names of
   Isacord's and Madeira's threads and part of their charts, and the
   charts of eighteen more lines of thread, under the Apache License
   2.0.
@@ -230,6 +230,11 @@ It stands on other people's work:
 
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) says what comes from each
 and under which license.
+
+## Thanks
+
+To [ZigZag](https://github.com/simpsoka/zigzag), the open source
+embroidery editor, and to the people who make it: thank you.
 
 ## Questions and bugs
 

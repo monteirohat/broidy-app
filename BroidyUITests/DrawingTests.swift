@@ -5364,6 +5364,9 @@ final class DrawingTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Draw embroidery on an iPad."].exists)
         // Where there's help: the app's home.
         XCTAssertTrue(row("about-app-github").contains("Broidy on GitHub"), row("about-app-github"))
+        // And its thanks, with the way to whom they're for.
+        XCTAssertTrue(row("about-thanks").hasPrefix("With thanks to ZigZag"), row("about-thanks"))
+        XCTAssertTrue(row("about-zigzag-github").contains("ZigZag on GitHub"), row("about-zigzag-github"))
         shoot("about")
         app.buttons["Done"].tap()
         XCTAssertTrue(about.waitForNonExistence(timeout: 5))
