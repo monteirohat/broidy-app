@@ -139,7 +139,7 @@ dependencies = [
 
 [[package]]
 name = "broidy-engine"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "i_overlay",
  "i_triangle",
@@ -155,7 +155,7 @@ dependencies = [
 
 [[package]]
 name = "broidy-mcp"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "broidy-engine",
  "resvg",
