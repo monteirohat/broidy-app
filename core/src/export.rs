@@ -146,8 +146,9 @@ pub(crate) fn plan_with(name: &str, objects: &[ExportObject], id: &dyn Fn(usize)
 
 /// A design as a machine's file: `format` is its extension (`pes`, `dst`,
 /// `exp`, `jef`, `vp3`, `pec`; or `inf`, the thread colors a BERNINA
-/// reads beside an `exp`). Nothing, of a format there isn't, or of a
-/// design with no stitches.
+/// reads beside an `exp`). Nothing, of a format there isn't, of a
+/// design with no stitches, or of one the format can't hold (more
+/// threads than its file lists).
 #[uniffi::export]
 pub fn export_machine(name: String, objects: Vec<ExportObject>, format: String) -> Vec<u8> {
     let plan = plan_of(&name, &objects);
@@ -157,7 +158,7 @@ pub fn export_machine(name: String, objects: Vec<ExportObject>, format: String) 
     match format.to_ascii_lowercase().as_str() {
         "inf" => formats::inf::write(&formats::inf::threads(&plan, None)),
         "pes" | "dst" | "exp" | "jef" | "vp3" | "pec" => match Format::from_extension(&format) {
-            Some(format) => formats::write(&plan, format, Lock::default()),
+            Some(format) => formats::write(&plan, format, Lock::default()).unwrap_or_default(),
             None => Vec::new(),
         },
         _ => Vec::new(),
